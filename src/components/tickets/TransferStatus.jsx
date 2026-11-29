@@ -1,33 +1,41 @@
+import { useState, useEffect } from "react";
+import { resolveProfileName, firstRealName, snapshotName } from "@/lib/profileName";
+
 /**
  * Shows the transfer status under a ticket card with a yellow bell notification:
  *  - Pending: "Pending acceptance by [Name]" (yellow bell)
  *  - Accepted: "This ticket has been accepted by [Name]" (yellow bell)
  *  - Declined/Expired/Cancelled: not shown (no longer active)
+ * The name shown is always the recipient's saved profile name.
  */
 export default function TransferStatus({ transferRecord }) {
+  const email = transferRecord?.recipient_email || "";
+  const [name, setName] = useState(
+    firstRealName(
+      transferRecord?.recipient_name,
+      snapshotName(transferRecord),
+      "the recipient"
+    )
+  );
+
+  useEffect(() => {
+    let active = true;
+    resolveProfileName(email).then((profileName) => {
+      if (active && profileName) setName(profileName);
+    });
+    return () => {
+      active = false;
+    };
+  }, [email]);
+
   if (!transferRecord) return null;
   const status = transferRecord.status;
   if (status === "declined" || status === "expired" || status === "cancelled") return null;
 
-  // Extract recipient name from the ticket snapshot (entered by the sender)
-  let recipientName = "";
-  try {
-    const snap = JSON.parse(transferRecord.ticket_snapshot || "{}");
-    recipientName = snap.recipient_name || "";
-  } catch {}
-  if (!recipientName) {
-    // Fall back to email-derived name
-    const email = transferRecord.recipient_email || "";
-    recipientName = email
-      .split("@")[0]
-      .replace(/[._+-]/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase()) || "recipient";
-  }
-
   const message =
     status === "accepted"
-      ? `This ticket has been accepted by ${recipientName}`
-      : `Pending acceptance by ${recipientName}`;
+      ? `This ticket has been accepted by ${name}`
+      : `Pending acceptance by ${name}`;
 
   return (
     <div

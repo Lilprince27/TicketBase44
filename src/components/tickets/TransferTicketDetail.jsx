@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AppleWalletModal from "./AppleWalletModal";
 import WalletPassButton from "./WalletPassButton";
 import { buildTicketUrl } from "@/lib/ticketUtils";
 import { formatHolderName } from "@/lib/holderTitle";
+import { resolveProfileName, firstRealName } from "@/lib/profileName";
 
 const isAndroid = () => /android/i.test(navigator.userAgent);
 
@@ -15,13 +16,26 @@ const isAndroid = () => /android/i.test(navigator.userAgent);
 export default function TransferTicketDetail({ ticket, onBack }) {
   const navigate = useNavigate();
   const [showWallet, setShowWallet] = useState(false);
+  const [profileName, setProfileName] = useState("");
+
+  // "Held by" uses the recipient's saved profile name
+  useEffect(() => {
+    let active = true;
+    resolveProfileName(ticket?.recipient_email).then((name) => {
+      if (active && name) setProfileName(name);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ticket?.recipient_email]);
 
   if (!ticket) return null;
 
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(buildTicketUrl(ticket.serial_number))}`;
   // After acceptance, "Held by" shows the recipient's name (with inferred title),
   // not the original sender. Falls back to holder_name for older snapshots.
-  const holderDisplay = ticket.recipient_name ? formatHolderName(ticket.recipient_name) : ticket.holder_name;
+  const recipientName = firstRealName(profileName, ticket.recipient_name);
+  const holderDisplay = recipientName ? formatHolderName(recipientName) : ticket.holder_name;
 
   return (
     <div style={{ margin: "0 auto", backgroundColor: "#f2f2f2", minHeight: "100vh", fontFamily: "-apple-system, system-ui, sans-serif", color: "#000", maxWidth: 500 }}>

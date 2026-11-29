@@ -9,16 +9,6 @@
  * gold-highlighted key phrases, and a 3-step progress bar.
  */
 
-function nameFromEmail(email) {
-  if (!email) return "";
-  const local = email.split("@")[0] || "";
-  return local
-    .split(/[._\-]+/)
-    .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
-}
-
 function highlight(text) {
   // gold highlight on key phrases, matching the reference
   return `<span style="background-color:#fdfd96;color:#1c1d1f;border-radius:3px;padding:0 2px;">${text}</span>`;
@@ -28,15 +18,14 @@ function esc(s) {
   return (s || "").replace(/[<>]/g, "");
 }
 
-export function buildTicketAvailabilityEmail({ ticket, senderEmail, recipientEmail, ticketCount, senderName: senderNameOverride }) {
+export function buildTicketAvailabilityEmail({ ticket, senderEmail, recipientEmail, ticketCount, senderName: senderNameOverride, recipientName: recipientNameOverride }) {
   const eventName = esc(ticket?.event_name) || "your event";
   const eventImage = ticket?.event_image || "";
   const count = ticketCount && ticketCount > 1 ? ticketCount : 1;
-  const recipientName = nameFromEmail(recipientEmail) || "there";
-  // Prefer the sender's profile name (from their settings); fall back to the
-  // name stored in the ticket snapshot, then to the email-derived name.
+  // Names come from the app profile only — never from the email address
+  const recipientName = esc(recipientNameOverride || ticket?.recipient_name) || "there";
   const snapshotSenderName = ticket?.sender_name || "";
-  const senderName = esc(senderNameOverride || snapshotSenderName) || nameFromEmail(senderEmail) || senderEmail || "the sender";
+  const senderName = esc(senderNameOverride || snapshotSenderName) || "the sender";
 
   const venue = esc(ticket?.venue_name);
   const eventDate = esc(ticket?.event_date);

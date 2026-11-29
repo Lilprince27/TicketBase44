@@ -6,6 +6,7 @@ import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
 import { createTicketNotification } from "@/lib/ticketNotification";
 import SendTicketLinkSheet from "./SendTicketLinkSheet";
+import { resolveMyName, FALLBACK_NAME } from "@/lib/profileName";
 
 export default function ShareModal({ ticket, onClose, onTransferred }) {
   const [contactInput, setContactInput] = useState("");
@@ -30,13 +31,8 @@ export default function ShareModal({ ticket, onClose, onTransferred }) {
       setShareSettings({ mode: "normal" });
       setLoadingSettings(false);
     });
-    // Fetch sender's display name
-    base44.auth.me().then(me => {
-      const profiles = base44.entities.UserProfile.filter({ user_email: me.email }).then(p => {
-        const disp = p[0]?.first_name ? `${p[0].first_name}${p[0].last_name ? " " + p[0].last_name : ""}` : (me.display_name || me.full_name || me.email);
-        setSenderName(disp);
-      }).catch(() => setSenderName(me.display_name || me.full_name || me.email));
-    }).catch(() => {});
+    // Fetch the sender's saved profile name — never their email address
+    resolveMyName().then(name => setSenderName(name || FALLBACK_NAME)).catch(() => {});
   }, []);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
+import { resolveProfileName, FALLBACK_NAME } from "@/lib/profileName";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -22,7 +23,7 @@ export default function AdminTransferPanel() {
   };
 
   const handleCancel = async (transfer) => {
-    if (!window.confirm(`Cancel this transfer to ${transfer.recipient_email}? The recipient will be notified by email.`)) return;
+    if (!window.confirm(`Cancel this transfer to ${transfer.recipient_name || "this recipient"}? The recipient will be notified by email.`)) return;
     try {
       await base44.entities.TicketTransfer.update(transfer.id, {
         status: "cancelled",
@@ -36,6 +37,7 @@ export default function AdminTransferPanel() {
         metadata: JSON.stringify({ previous_status: transfer.status }),
       });
       try {
+        const senderDisplay = (await resolveProfileName(transfer.sender_email)) || FALLBACK_NAME;
         await base44.integrations.Core.SendEmail({
           to: transfer.recipient_email,
           subject: `Ticket transfer cancelled: ${transfer.event_name || "Ticket"}`,
@@ -51,7 +53,7 @@ export default function AdminTransferPanel() {
                 <p style="color: #666; font-size: 14px; margin: 0;"><strong>Venue:</strong> ${transfer.venue_name || "TBD"}</p>
               </div>
               <p style="color: #333; font-size: 14px; margin: 0 0 16px; line-height: 1.5;">
-                The ticket transfer from ${transfer.sender_email} has been cancelled. The transfer link is no longer valid.
+                The ticket transfer from ${senderDisplay} has been cancelled. The transfer link is no longer valid.
               </p>
               <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
               <p style="color: #999; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>

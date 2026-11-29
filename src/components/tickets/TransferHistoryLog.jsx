@@ -33,7 +33,7 @@ export default function TransferHistoryLog({ userEmail }) {
 
   const handleCancel = async (transfer) => {
     if (cancellingId) return;
-    if (!window.confirm(`Cancel this transfer to ${transfer.recipient_email}? The recipient will be notified by email.`)) return;
+    if (!window.confirm(`Cancel this transfer to ${recipientLabel(transfer) || "this recipient"}? The recipient will be notified by email.`)) return;
     setCancellingId(transfer.id);
     try {
       await base44.entities.TicketTransfer.update(transfer.id, {
@@ -155,7 +155,7 @@ export default function TransferHistoryLog({ userEmail }) {
                   <p className="text-sm font-medium text-gray-800 truncate flex-1">{t.event_name || "Unknown event"}</p>
                   <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 10, textTransform: "uppercase", background: cfg.bg, color: cfg.color, whiteSpace: "nowrap" }}>{cfg.label}</span>
                 </div>
-                <p className="text-xs text-gray-500 truncate">To: {t.recipient_email}</p>
+                {recipientLabel(t) && <p className="text-xs text-gray-500 truncate">To: {recipientLabel(t)}</p>}
                 {t.venue_name && <p className="text-xs text-gray-400 truncate">{t.venue_name} · {t.event_date || ""}</p>}
                 <p className="text-xs text-gray-400 mt-0.5">{dateStr}</p>
                 {(canResend || canCancel) && (
@@ -201,7 +201,21 @@ export default function TransferHistoryLog({ userEmail }) {
   );
 }
 
+/** The recipient's saved profile name — never the email address. */
+function recipientLabel(transfer) {
+  if (transfer?.recipient_name) return transfer.recipient_name;
+  try {
+    return JSON.parse(transfer?.ticket_snapshot || "{}").recipient_name || "";
+  } catch (e) {
+    return "";
+  }
+}
+
 function buildCancellationEmailHtml(transfer) {
+  let senderDisplay = "the sender";
+  try {
+    senderDisplay = JSON.parse(transfer.ticket_snapshot || "{}").sender_name || senderDisplay;
+  } catch (e) {}
   return `<div style="font-family: -apple-system, sans-serif; max-width: 500px; margin: 0 auto;">
     <div style="background: #001f2d; padding: 24px; text-align: center; border-radius: 12px 12px 0 0;">
       <h2 style="color: #fff; margin: 0 0 8px;">Ticket Transfer Cancelled</h2>
@@ -214,7 +228,7 @@ function buildCancellationEmailHtml(transfer) {
         <p style="color: #666; font-size: 14px; margin: 0;"><strong>Venue:</strong> ${transfer.venue_name || "TBD"}</p>
       </div>
       <p style="color: #333; font-size: 14px; margin: 0 0 16px; line-height: 1.5;">
-        The ticket transfer from ${transfer.sender_email} has been cancelled. The transfer link is no longer valid. If you have any questions, please contact the sender.
+        The ticket transfer from ${senderDisplay} has been cancelled. The transfer link is no longer valid. If you have any questions, please contact the sender.
       </p>
       <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
       <p style="color: #999; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>

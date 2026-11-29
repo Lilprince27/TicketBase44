@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ChevronLeft, XCircle, Gift, Mail, MailX } from "lucide-react";
+import { resolveMyName, FALLBACK_NAME } from "@/lib/profileName";
 
 const NAVY = "#0A2540";
 
@@ -70,6 +71,7 @@ export default function ManageTransferPage() {
       } catch {}
       if (sendEmail) {
         try {
+          const senderDisplay = (await resolveMyName(me)) || FALLBACK_NAME;
           const html = `<div style="font-family: -apple-system, sans-serif; max-width: 500px; margin: 0 auto;">
             <div style="background: #001f2d; padding: 24px; text-align: center; border-radius: 12px 12px 0 0;">
               <h2 style="color: #fff; margin: 0 0 8px;">Ticket Transfer Cancelled</h2>
@@ -82,7 +84,7 @@ export default function ManageTransferPage() {
                 <p style="color: #666; font-size: 14px; margin: 0;"><strong>Venue:</strong> ${ticket.venue_name || "TBD"}</p>
               </div>
               <p style="color: #333; font-size: 14px; margin: 0 0 16px; line-height: 1.5;">
-                The ticket transfer from ${me.email} has been cancelled. The transfer link is no longer valid.
+                The ticket transfer from ${senderDisplay} has been cancelled. The transfer link is no longer valid.
               </p>
               <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
               <p style="color: #999; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>

@@ -4,6 +4,7 @@ import { generateSecureToken, buildTransferUrl, APP_BASE_URL } from "@/lib/ticke
 import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota";
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
 import { createTicketNotification } from "@/lib/ticketNotification";
+import { resolveMyName, firstRealName, FALLBACK_NAME } from "@/lib/profileName";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -41,17 +42,8 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
 
       const token = generateSecureToken();
       const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(); // 48 hours
-      let senderName = "";
-      try {
-        const profiles = await base44.entities.UserProfile.filter({ user_email: user.email });
-        if (profiles[0]?.first_name) {
-          senderName = `${profiles[0].first_name}${profiles[0].last_name ? " " + profiles[0].last_name : ""}`.trim();
-        }
-      } catch (e) {}
-      if (!senderName) {
-        const fallback = user?.display_name || user?.full_name || ticket?.holder_name || "";
-        senderName = fallback && !fallback.includes("@") ? fallback : "";
-      }
+      // Sender's saved profile name — never their email address
+      const senderName = firstRealName(await resolveMyName(user), ticket?.holder_name);
       const ticketSnapshot = JSON.stringify({ ...ticket, recipient_name: recipientName.trim(), sender_name: senderName });
       const url = buildTransferUrl(token);
 
@@ -122,7 +114,7 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
       await createTicketNotification({
         recipientEmail: recipientEmail.trim(),
         senderEmail: user.email,
-        senderName: user.display_name || user.full_name || user.email,
+        senderName: senderName || FALLBACK_NAME,
         eventName: ticket.event_name || "",
         notificationType: "transfer",
         ticketCount: 1,
@@ -140,7 +132,12 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
     setRetrying(true);
     setEmailError("");
     try {
-      const emailHtml = buildTransferEmailHtml(ticket, transferUrl, recipientEmail.trim(), user.email, user?.display_name || user?.full_name || "");
+      const emailHtml = buildTransferEmailHtml({
+        ticket,
+        recipientName: recipientName.trim(),
+        senderName: (await resolveMyName(user)) || FALLBACK_NAME,
+        appUrl: transferUrl,
+      });
       const result = await sendEmailWithRetry({
         to: recipientEmail.trim(),
         subject: "You've received a Ticketek ticket transfer",
@@ -193,6 +190,7 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
       } catch (e) {}
       // Send cancellation email to recipient
       try {
+        const senderDisplay = (await resolveMyName(user)) || FALLBACK_NAME;
         const html = `<div style="font-family: -apple-system, sans-serif; max-width: 500px; margin: 0 auto;">
           <div style="background: #001f2d; padding: 24px; text-align: center; border-radius: 12px 12px 0 0;">
             <h2 style="color: #fff; margin: 0 0 8px;">Ticket Transfer Cancelled</h2>
@@ -205,7 +203,7 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
               <p style="color: #666; font-size: 14px; margin: 0;"><strong>Venue:</strong> ${ticket.venue_name || "TBD"}</p>
             </div>
             <p style="color: #333; font-size: 14px; margin: 0 0 16px; line-height: 1.5;">
-              The ticket transfer from ${user.email} has been cancelled. The transfer link is no longer valid.
+              The ticket transfer from ${senderDisplay} has been cancelled. The transfer link is no longer valid.
             </p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
             <p style="color: #999; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>

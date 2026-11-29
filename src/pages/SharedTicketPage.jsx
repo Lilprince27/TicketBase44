@@ -10,6 +10,7 @@ import TransferTicketDetail from "@/components/tickets/TransferTicketDetail";
 import TicketDoneAnimationModal from "@/components/tickets/TicketDoneAnimationModal";
 import { buildRecipientAcceptEmail } from "@/lib/recipientAcceptEmail";
 import { buildTicketAvailabilityEmail } from "@/lib/ticketAvailabilityEmail";
+import { resolveProfileName, FALLBACK_NAME } from "@/lib/profileName";
 import { claimAcceptedShares } from "@/lib/claimAcceptedShares";
 
 const TK_NAVY = "#001f2d";
@@ -53,10 +54,7 @@ export default function SharedTicketPage() {
         const p = senderProfiles[0];
         if (p?.first_name) resolvedName = `${p.first_name}${p.last_name ? " " + p.last_name : ""}`.trim();
       } catch (e) {}
-      if (!resolvedName && rec.owner_email) {
-        resolvedName = rec.owner_email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim().replace(/\b\w/g, c => c.toUpperCase());
-      }
-      setSenderName(resolvedName || "Ticketek Member");
+      setSenderName(resolvedName || FALLBACK_NAME);
 
       // If already accepted, show ticket detail (same as transfer)
       if (rec.accepted_by) { setStep("ticket_detail"); setLoading(false); return; }
@@ -109,9 +107,12 @@ export default function SharedTicketPage() {
 
       // Mark as accepted using recipient email from record (or the accepted_by field)
       const accepterEmail = rec.recipient_email || rec.accepted_by || "";
+      // The recipient's saved profile name is what every screen shows afterwards
+      const accepterName = await resolveProfileName(accepterEmail);
       await base44.entities.SharedTicket.update(rec.id, {
         accepted_by: accepterEmail,
         accepted_date: new Date().toISOString(),
+        ...(accepterName ? { recipient_name: accepterName } : {}),
       });
 
       // Create audit log (same as transfer)
@@ -184,6 +185,7 @@ export default function SharedTicketPage() {
           recipientEmail: accepterEmail,
           ticketCount: 1,
           senderName: senderProfileName,
+          recipientName: accepterName,
         });
         await base44.integrations.Core.SendEmail({
           to: accepterEmail,

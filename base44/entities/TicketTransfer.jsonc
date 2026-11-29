@@ -22,6 +22,10 @@
       "type": "string",
       "title": "Recipient User ID"
     },
+    "recipient_name": {
+      "type": "string",
+      "title": "Recipient Profile Name"
+    },
     "status": {
       "type": "string",
       "title": "Transfer Status",

@@ -1,19 +1,32 @@
+import { useState, useEffect } from "react";
+import { resolveProfileName, firstRealName, snapshotName } from "@/lib/profileName";
+
 /**
  * Shows the share/transfer status under a ticket card:
  *  - Pending: "Pending acceptance by [Name]" (amber clock icon)
  *  - Accepted: "This ticket has been accepted by [Name]" (yellow bell icon)
+ * The name shown is always the recipient's saved profile name.
  */
-function nameFromEmail(email) {
-  if (!email) return "recipient";
-  const prefix = email.split("@")[0];
-  return prefix
-    .replace(/[._+-]/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 export default function SharedTicketStatus({ shareRecord }) {
   const isAccepted = !!shareRecord.accepted_by;
-  const name = nameFromEmail(shareRecord.accepted_by || shareRecord.recipient_email);
+  const email = shareRecord.accepted_by || shareRecord.recipient_email || "";
+  const [name, setName] = useState(
+    firstRealName(
+      shareRecord.recipient_name,
+      snapshotName(shareRecord),
+      "the recipient"
+    )
+  );
+
+  useEffect(() => {
+    let active = true;
+    resolveProfileName(email).then((profileName) => {
+      if (active && profileName) setName(profileName);
+    });
+    return () => {
+      active = false;
+    };
+  }, [email]);
 
   if (isAccepted) {
     return (

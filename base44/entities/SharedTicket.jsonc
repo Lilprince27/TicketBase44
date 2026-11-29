@@ -22,6 +22,10 @@
       "type": "string",
       "title": "Recipient Phone Number"
     },
+    "recipient_name": {
+      "type": "string",
+      "title": "Recipient Profile Name"
+    },
     "event_image": {
       "type": "string",
       "title": "Event Image URL"

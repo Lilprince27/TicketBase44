@@ -9,6 +9,7 @@ import TransferTicketDetail from "@/components/tickets/TransferTicketDetail";
 import TicketDoneAnimationModal from "@/components/tickets/TicketDoneAnimationModal";
 import { buildRecipientAcceptEmail } from "@/lib/recipientAcceptEmail";
 import { buildTicketAvailabilityEmail } from "@/lib/ticketAvailabilityEmail";
+import { resolveProfileName, FALLBACK_NAME } from "@/lib/profileName";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -100,10 +101,7 @@ export default function TransferPage() {
         const p = senderProfiles[0];
         if (p?.first_name) resolvedName = `${p.first_name}${p.last_name ? " " + p.last_name : ""}`.trim();
       } catch (e) {}
-      if (!resolvedName && rec.sender_email) {
-        resolvedName = rec.sender_email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim().replace(/\b\w/g, c => c.toUpperCase());
-      }
-      setSenderName(resolvedName || "Ticketek Member");
+      setSenderName(resolvedName || FALLBACK_NAME);
 
       // Check expiration
       if (rec.status === "expired" || (rec.status === "pending" && new Date(rec.expires_at) < new Date())) {
@@ -142,10 +140,14 @@ export default function TransferPage() {
       // Parse ticket snapshot
       const ticketData = JSON.parse(rec.ticket_snapshot);
 
+      // The recipient's saved profile name is what every screen shows afterwards
+      const accepterName = await resolveProfileName(rec.recipient_email);
+
       // No login required — mark transfer as accepted using recipient email from record
       await base44.entities.TicketTransfer.update(rec.id, {
         status: "accepted",
         accepted_at: new Date().toISOString(),
+        ...(accepterName ? { recipient_name: accepterName } : {}),
       });
 
       // Create audit log
@@ -182,7 +184,7 @@ export default function TransferPage() {
           <div style="background: #001f2d; padding: 24px; border-radius: 0 0 12px 12px; border: 1px solid #003352; border-top: none;">
             <p style="color: #ffffff; font-size: 14px; margin: 0 0 8px;"><strong>${ticketData.event_name || "Event"}</strong></p>
             <p style="color: #c5d5e0; font-size: 13px; margin: 0 0 16px;">${ticketData.venue_name || ""} · ${ticketData.event_date || ""}</p>
-            <p style="color: #d0dae2; font-size: 14px; margin: 0 0 24px;">The recipient (${rec.recipient_email}) has accepted the ticket. Your ticket remains in your wallet.</p>
+            <p style="color: #d0dae2; font-size: 14px; margin: 0 0 24px;">${accepterName ? `${accepterName} has` : "The recipient has"} accepted the ticket. Your ticket remains in your wallet.</p>
             <p style="color: #8aa0b0; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>
           </div>
         </div>`;
@@ -213,6 +215,7 @@ export default function TransferPage() {
           recipientEmail: rec.recipient_email,
           ticketCount: rec.ticket_count || 1,
           senderName: senderProfileName,
+          recipientName: accepterName,
         });
         await base44.integrations.Core.SendEmail({
           to: rec.recipient_email,

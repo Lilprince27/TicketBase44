@@ -4,6 +4,7 @@ import { buildPurchaseConfirmationHtml } from "@/lib/purchaseConfirmationEmail";
 import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota";
 import { buildShareUrl } from "@/lib/ticketUtils";
 import { getCustomerId } from "@/lib/customerId";
+import { resolveMyName, FALLBACK_NAME } from "@/lib/profileName";
 
 function makeToken() {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -23,14 +24,7 @@ export default function SendTicketModal({ ticket, onClose }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    base44.auth.me().then(me => {
-      base44.entities.UserProfile.filter({ user_email: me.email }).then(p => {
-        const disp = p[0]?.first_name
-          ? `${p[0].first_name}${p[0].last_name ? " " + p[0].last_name : ""}`
-          : (me.display_name || me.full_name || me.email);
-        setSenderName(disp);
-      }).catch(() => setSenderName(me.display_name || me.full_name || me.email));
-    }).catch(() => {});
+    resolveMyName().then(name => setSenderName(name || FALLBACK_NAME)).catch(() => {});
   }, []);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,6 +57,7 @@ export default function SendTicketModal({ ticket, onClose }) {
         serial_number: ticket.serial_number, order_number: ticket.order_number, event_code: ticket.event_code,
         transaction_number: ticket.transaction_number, purchase_date: ticket.purchase_date, seller_id: ticket.seller_id,
         pax_number: ticket.pax_number, event_image: ticket.event_image, sender_name: senderName,
+        recipient_name: name.trim(),
       });
       await base44.entities.SharedTicket.create({
         share_token: token,
