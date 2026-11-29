@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { buildTransferUrl } from "@/lib/ticketUtils";
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
+import { firstRealName } from "@/lib/profileName";
 
 const STATUS_CONFIG = {
   pending: { label: "Pending", bg: "#fef3c7", color: "#b45309", dot: "#e6a700" },
@@ -212,10 +213,12 @@ function recipientLabel(transfer) {
 }
 
 function buildCancellationEmailHtml(transfer) {
-  let senderDisplay = "the sender";
+  // Saved profile name only — an older snapshot may still hold an email address
+  let snapshotSenderName = "";
   try {
-    senderDisplay = JSON.parse(transfer.ticket_snapshot || "{}").sender_name || senderDisplay;
+    snapshotSenderName = JSON.parse(transfer.ticket_snapshot || "{}").sender_name || "";
   } catch (e) {}
+  const senderDisplay = firstRealName(snapshotSenderName) || "the sender";
   return `<div style="font-family: -apple-system, sans-serif; max-width: 500px; margin: 0 auto;">
     <div style="background: #001f2d; padding: 24px; text-align: center; border-radius: 12px 12px 0 0;">
       <h2 style="color: #fff; margin: 0 0 8px;">Ticket Transfer Cancelled</h2>

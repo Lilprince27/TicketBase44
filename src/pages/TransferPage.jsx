@@ -107,7 +107,14 @@ export default function TransferPage() {
       if (rec.status === "expired" || (rec.status === "pending" && new Date(rec.expires_at) < new Date())) {
         setStep("expired"); setLoading(false); return;
       }
-      if (rec.status === "accepted") { setTicket(JSON.parse(rec.ticket_snapshot)); setStep("ticket_detail"); setLoading(false); return; }
+      if (rec.status === "accepted") {
+        // The accepted ticket is held in the recipient's name
+        const snap = JSON.parse(rec.ticket_snapshot);
+        setTicket(rec.recipient_name ? { ...snap, recipient_name: rec.recipient_name } : snap);
+        setStep("ticket_detail");
+        setLoading(false);
+        return;
+      }
       if (rec.status === "declined") { setStep("declined"); setLoading(false); return; }
       if (rec.status === "cancelled") { setStep("invalid"); setLoading(false); return; }
 
@@ -224,8 +231,10 @@ export default function TransferPage() {
         });
       } catch (e) {}
 
- setAcceptedTickets([ticketData]);
- setTicket(ticketData);
+ // The accepted ticket belongs to the recipient, so it carries their profile name
+ const acceptedTicket = accepterName ? { ...ticketData, recipient_name: accepterName } : ticketData;
+ setAcceptedTickets([acceptedTicket]);
+ setTicket(acceptedTicket);
  setTimeout(() => setStep("ticket_detail"), 1500);
  } catch (e) {
  setError(e.message || "Could not accept the transfer. Please try again.");

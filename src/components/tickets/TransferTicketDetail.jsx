@@ -35,7 +35,8 @@ export default function TransferTicketDetail({ ticket, onBack }) {
   // After acceptance, "Held by" shows the recipient's name (with inferred title),
   // not the original sender. Falls back to holder_name for older snapshots.
   const recipientName = firstRealName(profileName, ticket.recipient_name);
-  const holderDisplay = recipientName ? formatHolderName(recipientName) : ticket.holder_name;
+  // The ticket now belongs to the recipient — never show the sender's name here
+  const holderDisplay = recipientName ? formatHolderName(recipientName) : "-";
 
   return (
     <div style={{ margin: "0 auto", backgroundColor: "#f2f2f2", minHeight: "100vh", fontFamily: "-apple-system, system-ui, sans-serif", color: "#000", maxWidth: 500 }}>

@@ -57,7 +57,13 @@ export default function SharedTicketPage() {
       setSenderName(resolvedName || FALLBACK_NAME);
 
       // If already accepted, show ticket detail (same as transfer)
-      if (rec.accepted_by) { setStep("ticket_detail"); setLoading(false); return; }
+      if (rec.accepted_by) {
+        // The accepted ticket is held in the recipient's name
+        if (rec.recipient_name) setTicket((prev) => ({ ...prev, recipient_name: rec.recipient_name }));
+        setStep("ticket_detail");
+        setLoading(false);
+        return;
+      }
       // If rejected, show declined screen
       if (rec.rejected_by) { setStep("declined"); setLoading(false); return; }
 
@@ -203,7 +209,8 @@ export default function SharedTicketPage() {
         }
       } catch (e) {}
 
-      setTicket(ticketData);
+      // The accepted ticket belongs to the recipient, so it carries their profile name
+      setTicket(accepterName ? { ...ticketData, recipient_name: accepterName } : ticketData);
       setTimeout(() => setStep("ticket_detail"), 1500);
     } catch (e) {
       setError(e.message || "Could not accept the ticket. Please try again.");

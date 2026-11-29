@@ -8,6 +8,7 @@ import PullToRefresh from "../components/PullToRefresh";
 import SharedTicketStatus from "../components/tickets/SharedTicketStatus";
 import SharedTicketManageModal from "../components/tickets/SharedTicketManageModal";
 import TransferStatus from "../components/tickets/TransferStatus";
+import { firstRealName, FALLBACK_NAME } from "@/lib/profileName";
 
 // Generate a stable random order number in format YYYYMMDD,NNNNN based on ticket id
 function getOrderNumber(ticket) {
@@ -365,7 +366,7 @@ export default function TicketsPage() {
               <p style="color: #666; font-size: 14px; margin: 0;"><strong>Venue:</strong> ${ticket.venue_name || "TBD"}</p>
             </div>
             <p style="color: #333; font-size: 14px; margin: 0 0 16px; line-height: 1.5;">
-              The ticket transfer from ${user.display_name || "A Ticketek member"} has been cancelled. The transfer link is no longer valid.
+              The ticket transfer from ${firstRealName(user.display_name) || FALLBACK_NAME} has been cancelled. The transfer link is no longer valid.
             </p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
             <p style="color: #999; font-size: 12px; margin: 0;">Ticketek Pty Limited ABN 92 010 129 110</p>
