@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import EzyTicketSheet from "./EzyTicketSheet";
-import { downloadEzyTicketPdf } from "@/lib/ezyTicketPdf";
+import TicketPdfPreview from "./TicketPdfPreview";
+import { buildEzyTicketPdf } from "@/lib/ezyTicketPdf";
 import { loadEzyTicketAssets } from "@/lib/ticketPdfAssets";
 
 /**
- * "Download PDF" button that renders the Ticketek ezyTicket replica
- * off-screen and saves it as a single-page A4 PDF.
+ * "Download PDF" button: builds the Ticketek ezyTicket PDF, then opens a
+ * full-screen preview where the recipient can review it and save it.
  */
 export default function DownloadTicketPdfButton({ ticket }) {
   const sheetRef = useRef(null);
   const assetsRef = useRef(null);
   const [assets, setAssets] = useState({ image: "", qr: "" });
+  const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,7 +30,7 @@ export default function DownloadTicketPdfButton({ ticket }) {
     };
   }, [ticket?.event_image, ticket?.serial_number]);
 
-  const handleDownload = async () => {
+  const handleOpenPreview = async () => {
     if (busy || !sheetRef.current) return;
     setBusy(true);
     setError("");
@@ -39,7 +41,8 @@ export default function DownloadTicketPdfButton({ ticket }) {
         setAssets(loaded);
         await new Promise((r) => setTimeout(r, 250));
       }
-      await downloadEzyTicketPdf(sheetRef.current, ticket);
+      const built = await buildEzyTicketPdf(sheetRef.current, ticket);
+      setPreview(built);
     } catch (e) {
       setError("Could not create the PDF. Please try again.");
     } finally {
@@ -49,8 +52,17 @@ export default function DownloadTicketPdfButton({ ticket }) {
 
   return (
     <>
+      {preview && (
+        <TicketPdfPreview
+          imageUrl={preview.imageUrl}
+          blob={preview.blob}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+        />
+      )}
+
       <button
-        onClick={handleDownload}
+        onClick={handleOpenPreview}
         disabled={busy}
         style={{
           backgroundColor: "#ffffff",

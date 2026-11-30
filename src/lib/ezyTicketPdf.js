@@ -8,11 +8,10 @@ function fileName(ticket) {
 }
 
 /**
- * Renders the off-screen ezyTicket sheet into a single-page A4 PDF, then
- * hands it to the phone's share sheet (so it can be saved to the device)
- * or downloads it where sharing isn't available.
+ * Renders the off-screen ezyTicket sheet into a single-page A4 PDF.
+ * Returns the PDF blob, its file name and an image of the page for previewing.
  */
-export async function downloadEzyTicketPdf(element, ticket) {
+export async function buildEzyTicketPdf(element, ticket) {
   const canvas = await html2canvas(element, {
     scale: 2,
     backgroundColor: "#ffffff",
@@ -34,18 +33,35 @@ export async function downloadEzyTicketPdf(element, ticket) {
 
   pdf.addImage(imgData, "JPEG", (pageW - w) / 2, 0, w, h);
 
-  const name = fileName(ticket);
+  return {
+    blob: pdf.output("blob"),
+    name: fileName(ticket),
+    imageUrl: imgData,
+  };
+}
 
+/**
+ * Hands the PDF to the phone's share sheet (Save to Files / Save to phone),
+ * falling back to a normal download where sharing isn't available.
+ */
+export async function savePdfToPhone(blob, name) {
   try {
-    const blob = pdf.output("blob");
     const file = new File([blob], name, { type: "application/pdf" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: name });
-      return;
+      return "shared";
     }
   } catch (e) {
-    if (e && e.name === "AbortError") return;
+    if (e && e.name === "AbortError") return "cancelled";
   }
 
-  pdf.save(name);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return "downloaded";
 }
