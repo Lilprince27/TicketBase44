@@ -13,6 +13,15 @@ module.exports = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+        account: {
+          DEFAULT: 'hsl(var(--account))',
+          foreground: 'hsl(var(--account-foreground))',
+        },
+        fee: {
+          DEFAULT: 'hsl(var(--fee))',
+          foreground: 'hsl(var(--fee-foreground))',
+          action: 'hsl(var(--fee-action))',
+        },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

@@ -30,6 +30,11 @@
     --chart-4: 27 87% 67%;
     --chart-5: 12 76% 61%;
     --radius: 0.5rem;
+    --account: 0 0% 100%;
+    --account-foreground: 0 0% 7%;
+    --fee: 218 52% 8%;
+    --fee-foreground: 0 0% 100%;
+    --fee-action: 216 100% 50%;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
@@ -41,6 +46,11 @@
   }
 
   .dark {
+    --account: 0 0% 100%;
+    --account-foreground: 0 0% 7%;
+    --fee: 218 52% 8%;
+    --fee-foreground: 0 0% 100%;
+    --fee-action: 216 100% 50%;
     --background: 210 20% 6%;
     --foreground: 0 0% 98%;
     --card: 210 20% 8%;
