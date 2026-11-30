@@ -6,13 +6,35 @@
  * row, greeting with the recipient's profile name, and the event artwork.
  */
 
+import { buildNameChangeEmail } from "@/lib/nameChangeEmail";
+
 const esc = (value) => String(value || "").replace(/[<>]/g, "");
 
 const highlight = (text) =>
   `<span style="background-color:#fff4a3;padding:1px 4px;border-radius:2px;">${text}</span>`;
 
-export function buildTicketAuthorizedEmail({ ticket = {}, recipientName = "", kind = "authorization", ticketCount = 1 }) {
-  const authorization = kind === "authorization";
+export function buildTicketAuthorizedEmail({
+  ticket = {},
+  recipientName = "",
+  kind = "authorization",
+  ticketCount = 1,
+  recipientEmail = "",
+  recipientFullName = "",
+  fee = 0,
+  initiatedDate,
+}) {
+  if (kind !== "authorization") {
+    return buildNameChangeEmail({
+      ticket,
+      recipientName,
+      recipientFullName,
+      recipientEmail,
+      fee,
+      ticketCount,
+      initiatedDate,
+    });
+  }
+  const authorization = true;
   const eventName = esc(ticket.event_name) || "your event";
   const venue = esc(ticket.venue_name);
   const eventDate = esc(ticket.event_date).toUpperCase();

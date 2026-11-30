@@ -44,7 +44,11 @@ export default function useTransferFee(selection, kind) {
         ticket,
         kind,
         recipientName: firstRealName(profileName, record.recipient_name, ticket.recipient_name),
+        recipientFullName: profileName || record.recipient_name || ticket.recipient_name || "",
         ticketCount: record.ticket_count || 1,
+        recipientEmail,
+        fee: value,
+        initiatedDate: record.created_date,
       });
       const result = await sendEmailWithRetry({ to: recipientEmail, subject, body: html });
       return { saved, emailed: result.ok, emailError: result.error };
