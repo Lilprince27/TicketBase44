@@ -1,7 +1,6 @@
 import { base44 } from "@/api/base44Client";
 
 const SESSION_KEY_PREFIX = "tk_active_session_";
-
 export function getLocalSessionId(email) {
   if (!email) return null;
   return localStorage.getItem(`${SESSION_KEY_PREFIX}${email.toLowerCase()}`);

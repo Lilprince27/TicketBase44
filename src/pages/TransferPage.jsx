@@ -10,6 +10,7 @@ import TicketDoneAnimationModal from "@/components/tickets/TicketDoneAnimationMo
 import { buildRecipientAcceptEmail } from "@/lib/recipientAcceptEmail";
 import { buildTicketAvailabilityEmail } from "@/lib/ticketAvailabilityEmail";
 import { resolveProfileName, FALLBACK_NAME } from "@/lib/profileName";
+import { claimSingleDeviceSession } from "@/lib/singleDeviceSession";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -67,6 +68,8 @@ export default function TransferPage() {
     setLoginError("");
     try {
       await base44.auth.loginViaEmailPassword(loginEmail.trim(), loginPassword);
+      // This sign-in takes over the account and signs out any other device
+      await claimSingleDeviceSession(loginEmail.trim());
       // After login, reload transfer to check auth status
       const me = await base44.auth.me();
       setCurrentUser(me);

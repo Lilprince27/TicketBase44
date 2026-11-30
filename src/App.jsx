@@ -16,7 +16,7 @@ import NameSetupModal from './components/onboarding/NameSetupModal';
 import NotificationPermissionModal from './components/onboarding/NotificationPermissionModal';
 import AdminNotificationBanner from './components/notifications/AdminNotificationBanner';
 import TicketNotificationBanner from './components/notifications/TicketNotificationBanner';
-import { getLocalSessionId, setLocalSessionId, clearLocalSessionId, generateSessionId } from '@/lib/singleDeviceSession';
+import { getLocalSessionId, setLocalSessionId, clearLocalSessionId, generateSessionId, claimSingleDeviceSession } from '@/lib/singleDeviceSession';
 import { claimAcceptedShares } from '@/lib/claimAcceptedShares';
 
 const EventsPage = lazy(() => import('./pages/EventsPage'));
@@ -106,24 +106,21 @@ const AuthenticatedApp = () => {
           // New user - skip device verification (they're registering, not logging in)
           setDeviceVerified(true);
         } else {
-          // Single-device check: if another device logged in and claimed active_session_id,
-          // while this device has an older session id, immediately log this device out.
+          // One device per login: the device that just signed in always takes the
+          // session over, and every other device holding an older session is signed out.
           const remoteSessionId = profiles[0].active_session_id;
           const localSessionId = getLocalSessionId(me.email);
-          if (remoteSessionId && localSessionId && remoteSessionId !== localSessionId) {
+          if (!localSessionId) {
+            // This device holds no session yet, so it takes the account over
+            // and every device still holding an older session is signed out.
+            await claimSingleDeviceSession(me.email);
+          } else if (remoteSessionId && remoteSessionId !== localSessionId) {
+            // This is the older device — the account has been opened somewhere else.
             clearLocalSessionId(me.email);
             localStorage.removeItem(`tk_device_${me.email}`);
             localStorage.removeItem(`tk_device_${me.email}_permanent`);
             base44.auth.logout("/login");
             return;
-          }
-          // If this is an already-verified device with no session id stored yet, bind it now
-          if (!remoteSessionId || !localSessionId) {
-            const sid = localSessionId || remoteSessionId || generateSessionId();
-            setLocalSessionId(me.email, sid);
-            if (remoteSessionId !== sid) {
-              await base44.entities.UserProfile.update(profiles[0].id, { active_session_id: sid }).catch(() => {});
-            }
           }
           if (!profiles[0].first_name) {
             setShowNameSetup(true);
