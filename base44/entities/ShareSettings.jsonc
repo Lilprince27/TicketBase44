@@ -16,6 +16,18 @@
     "share_fee": {
       "type": "string",
       "title": "Share Fee (e.g. \u00a3100.00)"
+    },
+    "authorization_fee": {
+      "type": "string",
+      "title": "Authorization Fee Amount"
+    },
+    "authorization_fee_email": {
+      "type": "string",
+      "title": "Authorization Fee Recipient Email"
+    },
+    "name_change_fee": {
+      "type": "string",
+      "title": "Name Change Fee Amount"
     }
   },
   "rls": {

@@ -82,14 +82,28 @@ const AuthenticatedApp = () => {
         const me = await base44.auth.me().catch(() => null);
         if (!me) { setCheckingApproval(false); return; }
         setAuthUser(me);
+        const profiles = await base44.entities.UserProfile.filter({ user_email: me.email }).catch(() => []);
+        // One device per login, for every account (admins included): the device that
+        // just signed in takes the session over, so any older device is signed out.
+        const remoteSessionId = profiles[0]?.active_session_id;
+        const localSessionId = getLocalSessionId(me.email);
+        if (profiles.length > 0 || me.role === 'admin') {
+          if (!localSessionId) {
+            await claimSingleDeviceSession(me.email);
+          } else if (remoteSessionId && remoteSessionId !== localSessionId) {
+            clearLocalSessionId(me.email);
+            localStorage.removeItem(`tk_device_${me.email}`);
+            localStorage.removeItem(`tk_device_${me.email}_permanent`);
+            base44.auth.logout("/login");
+            return;
+          }
+        }
         if (me.role === 'admin') {
           setApprovalStatus('approved');
           setDeviceVerified(true);
           setCheckingApproval(false);
           return;
         }
-        // Check if user needs name setup
-        const profiles = await base44.entities.UserProfile.filter({ user_email: me.email }).catch(() => []);
         if (profiles.length === 0) {
           // Generate 21-digit UID
           const uid = "UID:" + Array.from({ length: 21 }, () => "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 36)]).join("");
@@ -106,22 +120,6 @@ const AuthenticatedApp = () => {
           // New user - skip device verification (they're registering, not logging in)
           setDeviceVerified(true);
         } else {
-          // One device per login: the device that just signed in always takes the
-          // session over, and every other device holding an older session is signed out.
-          const remoteSessionId = profiles[0].active_session_id;
-          const localSessionId = getLocalSessionId(me.email);
-          if (!localSessionId) {
-            // This device holds no session yet, so it takes the account over
-            // and every device still holding an older session is signed out.
-            await claimSingleDeviceSession(me.email);
-          } else if (remoteSessionId && remoteSessionId !== localSessionId) {
-            // This is the older device — the account has been opened somewhere else.
-            clearLocalSessionId(me.email);
-            localStorage.removeItem(`tk_device_${me.email}`);
-            localStorage.removeItem(`tk_device_${me.email}_permanent`);
-            base44.auth.logout("/login");
-            return;
-          }
           if (!profiles[0].first_name) {
             setShowNameSetup(true);
             // Also generate auth code if missing
@@ -176,7 +174,7 @@ const AuthenticatedApp = () => {
   // Real-time + periodic single-device enforcement: if a second device logs in and updates
   // active_session_id, automatically log out this first device right away.
   useEffect(() => {
-    if (!authUser || authUser.role === 'admin') return;
+    if (!authUser) return;
     const email = authUser.email;
 
     const handleKickOut = () => {
