@@ -1,5 +1,6 @@
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
+import paintEzyTicketArtwork from "@/lib/paintEzyTicketArtwork";
 
 function fileName(ticket) {
   const event = (ticket?.event_name || "ticket").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
@@ -11,12 +12,15 @@ function fileName(ticket) {
  * Renders the off-screen ezyTicket sheet into a single-page A4 PDF.
  * Returns the PDF blob, its file name and an image of the page for previewing.
  */
-export async function buildEzyTicketPdf(element, ticket) {
+export async function buildEzyTicketPdf(element, ticket, eventImage) {
   const canvas = await html2canvas(element, {
     scale: 2,
     backgroundColor: "#ffffff",
     logging: false,
+    ignoreElements: (node) => node.hasAttribute("data-ezy-artwork-image"),
   });
+  // Both the preview and saved PDF use this same, explicitly painted image.
+  await paintEzyTicketArtwork(canvas, element, eventImage);
 
   const imgData = canvas.toDataURL("image/jpeg", 0.95);
   const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
