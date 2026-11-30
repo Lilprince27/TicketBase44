@@ -24,6 +24,14 @@
         "accepted",
         "rejected",
         "cancelled"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "blue",
+        "green",
+        "red",
+        "gray"
       ]
     },
     "actor_email": {
@@ -33,6 +41,26 @@
     "recipient_email": {
       "type": "string",
       "title": "Recipient Email"
+    },
+    "recipient_phone": {
+      "type": "string",
+      "title": "Recipient Phone"
+    },
+    "transfer_entity": {
+      "type": "string",
+      "title": "Transfer Type",
+      "enum": [
+        "SharedTicket",
+        "TicketTransfer"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "transfer_id": {
+      "type": "string",
+      "title": "Transfer Record"
     },
     "details": {
       "type": "string",

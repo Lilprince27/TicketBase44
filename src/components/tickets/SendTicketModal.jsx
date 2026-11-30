@@ -5,6 +5,7 @@ import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota
 import { buildShareUrl } from "@/lib/ticketUtils";
 import { getCustomerId } from "@/lib/customerId";
 import { resolveMyName, FALLBACK_NAME } from "@/lib/profileName";
+import recordTransferHistory from "@/lib/recordTransferHistory";
 
 function makeToken() {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -50,6 +51,7 @@ export default function SendTicketModal({ ticket, onClose }) {
       const url = buildShareUrl(token);
       const recipientName = name.trim() || email.split("@")[0];
       const snapshot = JSON.stringify({
+        id: ticket.id,
         event_name: ticket.event_name, venue_name: ticket.venue_name, presenter: ticket.presenter,
         event_date: ticket.event_date, entry_gate: ticket.entry_gate, level_stand: ticket.level_stand,
         door_area: ticket.door_area, section_bay: ticket.section_bay, row: ticket.row, seat_number: ticket.seat_number,
@@ -59,12 +61,17 @@ export default function SendTicketModal({ ticket, onClose }) {
         pax_number: ticket.pax_number, event_image: ticket.event_image, sender_name: senderName,
         recipient_name: name.trim(),
       });
-      await base44.entities.SharedTicket.create({
+      const transfer = await base44.entities.SharedTicket.create({
         share_token: token,
         ticket_snapshot: snapshot,
         owner_email: me.email,
         event_image: ticket.event_image || "",
         recipient_email: email.trim(),
+        recipient_name: name.trim(),
+      });
+      await recordTransferHistory({
+        entity: "SharedTicket", transfer, ticket, senderEmail: me.email,
+        details: `Ticket emailed to ${email.trim()}`,
       });
 
       const seatLabel = ticket.seat_number ? "Seat:" : "Admission:";

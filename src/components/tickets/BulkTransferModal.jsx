@@ -4,6 +4,7 @@ import { generateSecureToken, buildTransferUrl } from "@/lib/ticketUtils";
 import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota";
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
 import { createTicketNotification } from "@/lib/ticketNotification";
+import recordTransferHistory from "@/lib/recordTransferHistory";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -57,12 +58,17 @@ export default function BulkTransferModal({ tickets, user, senderName, onClose }
           ticket_snapshot: snapshot,
           sender_email: user.email,
           recipient_email: recipientEmail.trim(),
+          recipient_name: recipientName.trim(),
           status: "pending",
           expires_at: expiresAt,
           event_name: ticket.event_name,
           event_date: ticket.event_date,
           venue_name: ticket.venue_name,
           ticket_count: 1,
+        });
+        await recordTransferHistory({
+          entity: "TicketTransfer", transfer, ticket, senderEmail: user.email,
+          details: `Bulk transfer to ${recipientEmail.trim()}`,
         });
         transfers.push({ transfer, ticket, url, token });
         try {
@@ -94,21 +100,6 @@ export default function BulkTransferModal({ tickets, user, senderName, onClose }
 
       // Decrement quota (one email = one quota unit)
       try { await decrementEmailQuota(quotaState); } catch (e) {}
-
-      // Create ticket history for each ticket
-      for (const { ticket } of transfers) {
-        try {
-          await base44.entities.TicketHistory.create({
-            ticket_id: ticket.id,
-            ticket_name: ticket.event_name,
-            owner_email: user.email,
-            action: "transferred",
-            actor_email: user.email,
-            recipient_email: recipientEmail.trim(),
-            details: `Bulk transfer to ${recipientEmail.trim()}`,
-          });
-        } catch (e) {}
-      }
 
       // Create a push notification for the recipient
       await createTicketNotification({

@@ -5,6 +5,7 @@ import { assertEmailQuotaAvailable, decrementEmailQuota } from "@/lib/emailQuota
 import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
 import { createTicketNotification } from "@/lib/ticketNotification";
 import { resolveMyName, firstRealName, FALLBACK_NAME } from "@/lib/profileName";
+import recordTransferHistory from "@/lib/recordTransferHistory";
 
 const TK_NAVY = "#001f2d";
 const TK_GREEN = "#4e783e";
@@ -53,12 +54,18 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
         ticket_snapshot: ticketSnapshot,
         sender_email: user.email,
         recipient_email: recipientEmail.trim(),
+        recipient_name: recipientName.trim(),
         status: "pending",
         expires_at: expiresAt,
         event_name: ticket.event_name,
         event_date: ticket.event_date,
         venue_name: ticket.venue_name,
         ticket_count: 1,
+      });
+
+      await recordTransferHistory({
+        entity: "TicketTransfer", transfer, ticket, senderEmail: user.email,
+        details: `Ticket transfer initiated to ${recipientEmail.trim()}`,
       });
 
       // Note: sender's ticket stays in their wallet (transfer_status unchanged)
@@ -89,19 +96,6 @@ export default function TransferTicketModal({ ticket, user, onClose }) {
         setStep("email_failed");
         return;
       }
-
-      // Create ticket history
-      try {
-        await base44.entities.TicketHistory.create({
-          ticket_id: ticket.id,
-          ticket_name: ticket.event_name,
-          owner_email: user.email,
-          action: "transferred",
-          actor_email: user.email,
-          recipient_email: recipientEmail.trim(),
-          details: `Ticket transfer initiated to ${recipientEmail.trim()}`,
-        });
-      } catch (e) {}
 
       // Decrement the unified email quota (share + transfer share the same counter)
       try {

@@ -48,6 +48,7 @@ export default function TransferFeeForm({ selection, kind, onClose }) {
           {!fee.valid && <p className="mt-2 text-sm">Enter a valid amount with up to two decimal places.</p>}
 
           <p className="mt-7 break-all text-base font-bold">{fee.recipientEmail || "No recipient email recorded"}</p>
+          {fee.recipientPhone && <p className="mt-2 break-all text-sm opacity-80">Recipient phone: {fee.recipientPhone}</p>}
 
           <p className="mt-7 text-[15px] leading-[1.9] text-fee-foreground/90">
             {authorization

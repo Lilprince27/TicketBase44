@@ -7,6 +7,7 @@ import { sendEmailWithRetry } from "@/lib/sendEmailWithRetry";
 import { createTicketNotification } from "@/lib/ticketNotification";
 import SendTicketLinkSheet from "./SendTicketLinkSheet";
 import { resolveMyName, FALLBACK_NAME } from "@/lib/profileName";
+import recordTransferHistory from "@/lib/recordTransferHistory";
 
 export default function ShareModal({ ticket, onClose, onTransferred }) {
   const [contactInput, setContactInput] = useState("");
@@ -55,6 +56,7 @@ export default function ShareModal({ ticket, onClose, onTransferred }) {
       const token = generateSecureToken();
       const url = buildShareUrl(token);
       const snapshot = JSON.stringify({
+        id: ticket.id,
         event_name: ticket.event_name, venue_name: ticket.venue_name, presenter: ticket.presenter,
         event_date: ticket.event_date, entry_gate: ticket.entry_gate, level_stand: ticket.level_stand,
         door_area: ticket.door_area, section_bay: ticket.section_bay, row: ticket.row, seat_number: ticket.seat_number,
@@ -64,27 +66,21 @@ export default function ShareModal({ ticket, onClose, onTransferred }) {
         pax_number: ticket.pax_number, event_image: ticket.event_image, sender_name: senderName,
         recipient_name: name.trim(),
       });
-      await base44.entities.SharedTicket.create({
+      const transfer = await base44.entities.SharedTicket.create({
         share_token: token,
         ticket_snapshot: snapshot,
         owner_email: me.email,
         event_image: ticket.event_image || "",
         recipient_email: isEmail ? contact : "",
         recipient_phone: isEmail ? "" : contact,
+        recipient_name: name.trim(),
       });
 
-      // Create history record
-      try {
-        await base44.entities.TicketHistory.create({
-          ticket_id: ticket.id,
-          ticket_name: ticket.event_name,
-          owner_email: me.email,
-          action: "transferred",
-          actor_email: me.email,
-          recipient_email: isEmail ? contact : "",
-          details: `Shared to ${contact} (sender retains ticket)`,
-        });
-      } catch (e) {}
+      // Save the sending history before showing this transfer as created.
+      await recordTransferHistory({
+        entity: "SharedTicket", transfer, ticket, senderEmail: me.email,
+        details: `Shared to ${contact} (sender retains ticket)`,
+      });
 
       // Phone-only transfer: nothing to email — hand the accept link to the
       // sender's messaging app so the recipient receives it by SMS.
