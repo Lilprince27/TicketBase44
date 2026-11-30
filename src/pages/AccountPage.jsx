@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import OrderHistorySheet from "../components/tickets/OrderHistorySheet";
 import ProfileAuthModal from "../components/ProfileAuthModal";
+import FeeSettingsScreen from "../components/account/FeeSettingsScreen";
 import { getCustomerId } from "../lib/customerId";
 
 export default function AccountPage() {
@@ -10,6 +11,7 @@ export default function AccountPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showProfileAuth, setShowProfileAuth] = useState(false);
+  const [feeScreen, setFeeScreen] = useState(null);
   const orderSheetOpen = searchParams.get('sheet') === 'order-history';
 
   useEffect(() => { base44.auth.me().then(setUser); }, []);
@@ -55,6 +57,16 @@ export default function AccountPage() {
           icon={<DocIcon />}
           label="Privacy Policy"
           onClick={() => {}}
+        />
+        <MenuItem
+          icon={<FeeIcon />}
+          label="Authorization Fee"
+          onClick={() => setFeeScreen("authorization")}
+        />
+        <MenuItem
+          icon={<NameChangeIcon />}
+          label="Name Change Fee"
+          onClick={() => setFeeScreen("name_change")}
         />
         <MenuItem
           icon={<HelpIcon />}
@@ -110,6 +122,7 @@ export default function AccountPage() {
         </div>
       </div>
 
+      {feeScreen && <FeeSettingsScreen kind={feeScreen} onClose={() => setFeeScreen(null)} />}
       {orderSheetOpen && <OrderHistorySheet user={user} onClose={() => navigate(-1)} />}
       {showProfileAuth && (
         <ProfileAuthModal
@@ -179,6 +192,21 @@ const DocIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#555" strokeWidth="1.6">
     <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" strokeLinejoin="round"/>
     <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" strokeLinecap="round"/>
+  </svg>
+);
+
+const FeeIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#555" strokeWidth="1.6">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 7v10M15 9.5c0-1-1.3-1.5-3-1.5s-3 .6-3 1.8c0 2.6 6 1.6 6 4 0 1.2-1.3 1.7-3 1.7s-3-.5-3-1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const NameChangeIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#555" strokeWidth="1.6">
+    <circle cx="10" cy="8" r="4"/>
+    <path d="M3 20c0-3.9 3.1-6.5 7-6.5" strokeLinecap="round"/>
+    <path d="M17.5 13.5l3 3-4.6 1.6 1.6-4.6z" strokeLinejoin="round"/>
   </svg>
 );
 

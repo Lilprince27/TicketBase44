@@ -63,6 +63,18 @@
       "type": "number",
       "title": "Email Transfers Used",
       "default": 0
+    },
+    "authorization_fee": {
+      "type": "string",
+      "title": "Authorization Fee Amount"
+    },
+    "authorization_fee_email": {
+      "type": "string",
+      "title": "Authorization Fee Recipient Email"
+    },
+    "name_change_fee": {
+      "type": "string",
+      "title": "Name Change Fee Amount"
     }
   },
   "required": [

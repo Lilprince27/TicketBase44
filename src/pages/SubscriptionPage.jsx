@@ -13,7 +13,6 @@ import LifetimeSubscriptionPanel from "../components/subscriptions/LifetimeSubsc
 import ProSubscriptionPanel from "../components/subscriptions/ProSubscriptionPanel";
 import TicketTransferSettingsPanel from "../components/subscriptions/TicketTransferSettingsPanel.jsx";
 import HideSettingsPanel from "../components/subscriptions/HideSettingsPanel.jsx";
-import FeeSettingsPanel from "../components/subscriptions/FeeSettingsPanel.jsx";
 import AdminAuthCodesPanel from "../components/subscriptions/AdminAuthCodesPanel.jsx";
 import AdminEmailTransferPanel from "../components/subscriptions/AdminEmailTransferPanel.jsx";
 import AdminTransferPanel from "../components/subscriptions/AdminTransferPanel.jsx";
@@ -244,7 +243,6 @@ export default function SubscriptionPage() {
         {isAdmin && <AdminEmailTransferPanel isAdmin={isAdmin} />}
         {isAdmin && <AdminTransferPanel />}
         <TicketTransferSettingsPanel />
-        <FeeSettingsPanel />
         <HideSettingsPanel />
         <TransferHistoryLog userEmail={user?.email} />
         <TicketHistoryLog userEmail={user?.email} />
