@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import EzyTicketSheet from "./EzyTicketSheet";
 import TicketPdfPreview from "./TicketPdfPreview";
 import { buildEzyTicketPdf } from "@/lib/ezyTicketPdf";
@@ -10,41 +11,23 @@ import { loadEzyTicketAssets } from "@/lib/ticketPdfAssets";
  */
 export default function DownloadTicketPdfButton({ ticket }) {
   const sheetRef = useRef(null);
-  const assetsRef = useRef(null);
   const [assets, setAssets] = useState({ image: "", qr: "" });
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Pre-load the event picture and scannable code so they are painted in the PDF
-  useEffect(() => {
-    let alive = true;
-    assetsRef.current = null;
-    loadEzyTicketAssets(ticket).then((loaded) => {
-      if (!alive) return;
-      assetsRef.current = loaded;
-      setAssets(loaded);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [ticket?.event_image, ticket?.serial_number]);
 
   const handleOpenPreview = async () => {
     if (busy || !sheetRef.current) return;
     setBusy(true);
     setError("");
     try {
-      if (!assetsRef.current) {
-        const loaded = await loadEzyTicketAssets(ticket);
-        assetsRef.current = loaded;
-        setAssets(loaded);
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      const built = await buildEzyTicketPdf(sheetRef.current, ticket);
+      const loaded = await loadEzyTicketAssets(ticket);
+      flushSync(() => setAssets(loaded));
+      const built = await buildEzyTicketPdf(sheetRef.current, ticket, loaded.image);
       setPreview(built);
     } catch (e) {
-      setError("Could not create the PDF. Please try again.");
+      setError("Could not load the ticket image for the PDF. Please try again.");
     } finally {
       setBusy(false);
     }

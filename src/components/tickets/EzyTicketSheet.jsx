@@ -126,9 +126,9 @@ export default function EzyTicketSheet({ ticket, imageSrc = "", qrSrc = "" }) {
 
       {/* Promotional image + mobile ticket callout */}
       <div style={{ display: "flex", gap: 14, padding: "18px 22px 0" }}>
-        <div style={{ flex: 1, height: 216, position: "relative", overflow: "hidden", background: "linear-gradient(135deg, #0b2b4a 0%, #164b7d 55%, #0b2b4a 100%)" }}>
+        <div data-ezy-artwork style={{ flex: 1, height: 216, position: "relative", overflow: "hidden", background: "linear-gradient(135deg, #0b2b4a 0%, #164b7d 55%, #0b2b4a 100%)" }}>
           {imageSrc ? (
-            <img src={imageSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <img data-ezy-artwork-image src={imageSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           ) : null}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.72) 100%)" }} />
           <div style={{ position: "absolute", left: 18, right: 18, bottom: 16 }}>
