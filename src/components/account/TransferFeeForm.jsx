@@ -1,7 +1,7 @@
 import { CheckCircle2, LoaderCircle } from "lucide-react";
 import useTransferFee from "@/components/account/useTransferFee";
 
-export default function TransferFeeForm({ selection, kind, onChangeTicket, onClose }) {
+export default function TransferFeeForm({ selection, kind, onClose }) {
   const fee = useTransferFee(selection, kind);
   const authorization = kind === "authorization";
   const action = authorization ? "AUTHORIZE" : "AUTHORIZE NAME CHANGE";
@@ -54,10 +54,6 @@ export default function TransferFeeForm({ selection, kind, onChangeTicket, onClo
               ? "The tickets will be permanently transferred and available in the recipient's account"
               : "The ticket holder name will be permanently changed and available in the recipient's account"}
           </p>
-
-          <button type="button" onClick={onChangeTicket} disabled={fee.authorizing} className="mx-auto mt-7 text-sm font-semibold underline underline-offset-4 opacity-75 disabled:opacity-40">
-            Change ticket
-          </button>
         </>
       )}
 
