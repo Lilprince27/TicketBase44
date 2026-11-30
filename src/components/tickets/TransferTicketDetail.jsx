@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AppleWalletModal from "./AppleWalletModal";
 import WalletPassButton from "./WalletPassButton";
+import DownloadTicketPdfButton from "./DownloadTicketPdfButton";
 import { buildTicketUrl } from "@/lib/ticketUtils";
 import { formatHolderName } from "@/lib/holderTitle";
 import { resolveProfileName, firstRealName } from "@/lib/profileName";
@@ -135,18 +136,25 @@ export default function TransferTicketDetail({ ticket, onBack }) {
           </div>
         </div>
 
-        {/* Only Add to Apple Wallet button — no Share button */}
-        {isAndroid() ? (
-          <button
-            onClick={() => setShowWallet(true)}
-            style={{ backgroundColor: "#000", color: "white", width: "100%", border: "none", padding: "12px 24px", fontSize: 20, borderRadius: 8, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 0, cursor: "pointer", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" }}
-          >
-            <img src="https://www.image2url.com/r2/default/images/1779671280742-1ae995e2-3a65-482a-9305-9de9fedcb5da.jpeg" alt="Google Wallet" style={{ width: 32, height: 32, marginRight: 14, objectFit: "contain", display: "block" }} />
-            Add to Google Wallet
-          </button>
-        ) : (
-          <WalletPassButton ticket={ticket} />
-        )}
+        {/* Wallet button with the ezyTicket PDF download beside it */}
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {isAndroid() ? (
+              <button
+                onClick={() => setShowWallet(true)}
+                style={{ backgroundColor: "#000", color: "white", width: "100%", border: "none", padding: "8px", fontSize: 13.5, borderRadius: 6, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" }}
+              >
+                <img src="https://www.image2url.com/r2/default/images/1779671280742-1ae995e2-3a65-482a-9305-9de9fedcb5da.jpeg" alt="Google Wallet" style={{ width: 26, height: 26, objectFit: "contain", display: "block" }} />
+                Google Wallet
+              </button>
+            ) : (
+              <WalletPassButton ticket={ticket} compact />
+            )}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DownloadTicketPdfButton ticket={ticket} />
+          </div>
+        </div>
 
         {/* Fine print */}
         <div className="selectable-text" style={{ padding: "25px 8px", fontSize: "10.5px", color: "#777", lineHeight: 1.4 }}>
