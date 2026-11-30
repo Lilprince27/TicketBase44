@@ -1,4 +1,5 @@
 import TicketekLogo from "@/components/TicketekLogo";
+import { formatFullEventDate } from "@/lib/formatEventDate";
 
 const BLUE = "#0077c8";
 const YELLOW = "#fcd654";
@@ -14,45 +15,44 @@ function Field({ label, value, valueSize = 14, labelSize = 8 }) {
   );
 }
 
-function Barcode({ serial }) {
-  const digits = String(serial || "88838259038263").replace(/\D/g, "") || "88838259038263";
-  const bars = [];
-  for (let i = 0; i < 46; i++) {
-    const d = Number(digits[i % digits.length] || 1);
-    bars.push({ w: d % 3 === 0 ? 3 : 1.6, h: d % 4 === 0 ? 236 : 246 });
-  }
+function QrBlock({ src, serial }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "center", height: 250, gap: 2 }}>
-        {bars.map((b, i) => (
-          <div key={i} style={{ width: b.w, height: b.h, background: INK }} />
-        ))}
-      </div>
-      <div style={{ transform: "rotate(-90deg)", fontSize: 11, fontWeight: 700, letterSpacing: 1, color: INK, whiteSpace: "nowrap" }}>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+      {src ? (
+        <img src={src} alt="" style={{ width: 106, height: 106, display: "block" }} />
+      ) : (
+        <div style={{ width: 106, height: 106, background: "#eef2f6" }} />
+      )}
+      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.4, color: INK, textAlign: "center" }}>
         {serial || "-"}
       </div>
     </div>
   );
 }
 
-function PhoneQrIcon() {
+function PhoneQr({ src }) {
   return (
-    <svg width="64" height="96" viewBox="0 0 64 96">
-      <rect x="2" y="2" width="60" height="92" rx="9" fill="#ffffff" stroke="#9aa7b4" strokeWidth="2" />
-      <rect x="10" y="14" width="44" height="58" fill="#ffffff" stroke="#c9d3dd" strokeWidth="1" />
-      {[
-        [14, 18], [22, 18], [30, 18], [38, 18], [46, 18],
-        [14, 26], [30, 26], [46, 26],
-        [14, 34], [22, 34], [38, 34], [46, 34],
-        [14, 42], [30, 42], [38, 42],
-        [14, 50], [22, 50], [30, 50], [46, 50],
-        [14, 58], [38, 58], [46, 58],
-        [14, 66], [22, 66], [30, 66], [38, 66],
-      ].map(([x, y], i) => (
-        <rect key={i} x={x} y={y} width="5" height="5" fill="#0d3b66" />
-      ))}
-      <rect x="24" y="82" width="16" height="4" rx="2" fill="#9aa7b4" />
-    </svg>
+    <div
+      style={{
+        width: 62,
+        height: 96,
+        border: "2px solid #9aa7b4",
+        borderRadius: 9,
+        background: "#ffffff",
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+      }}
+    >
+      {src ? (
+        <img src={src} alt="" style={{ width: 46, height: 46, display: "block" }} />
+      ) : (
+        <div style={{ width: 46, height: 46, background: "#eef2f6" }} />
+      )}
+      <div style={{ position: "absolute", bottom: 5, left: "50%", transform: "translateX(-50%)", width: 16, height: 4, borderRadius: 2, background: "#9aa7b4" }} />
+    </div>
   );
 }
 
@@ -73,10 +73,14 @@ function PatternBackdrop() {
 /**
  * A4-proportioned replica of the official Ticketek ezyTicket PDF,
  * carrying the transferred ticket's own event data.
+ *
+ * `imageSrc` and `qrSrc` are pre-fetched data URLs (see lib/ticketPdfAssets)
+ * so the event picture and the scannable code always render into the PDF.
  */
-export default function EzyTicketSheet({ ticket }) {
+export default function EzyTicketSheet({ ticket, imageSrc = "", qrSrc = "" }) {
   const t = ticket || {};
   const holder = t.holder_name || t.recipient_name || "-";
+  const eventDate = formatFullEventDate(t.event_date);
 
   return (
     <div
@@ -102,7 +106,7 @@ export default function EzyTicketSheet({ ticket }) {
       <div style={{ display: "flex", gap: 24, padding: "22px 22px 0" }}>
         <div style={{ flex: 1 }}>
           <Field label="Event" value={t.event_name} valueSize={18} />
-          <Field label="Date" value={t.event_date} valueSize={13} />
+          <Field label="Date" value={eventDate} valueSize={13} />
           <Field label="Venue" value={t.venue_name} valueSize={13} />
           <Field label="Held by" value={holder} valueSize={13} />
         </div>
@@ -123,13 +127,8 @@ export default function EzyTicketSheet({ ticket }) {
       {/* Promotional image + mobile ticket callout */}
       <div style={{ display: "flex", gap: 14, padding: "18px 22px 0" }}>
         <div style={{ flex: 1, height: 216, position: "relative", overflow: "hidden", background: "linear-gradient(135deg, #0b2b4a 0%, #164b7d 55%, #0b2b4a 100%)" }}>
-          {t.event_image ? (
-            <img
-              src={t.event_image}
-              alt=""
-              crossOrigin="anonymous"
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
-            />
+          {imageSrc ? (
+            <img src={imageSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           ) : null}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.72) 100%)" }} />
           <div style={{ position: "absolute", left: 18, right: 18, bottom: 16 }}>
@@ -142,7 +141,7 @@ export default function EzyTicketSheet({ ticket }) {
           </div>
         </div>
         <div style={{ width: 160, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
-          <PhoneQrIcon />
+          <PhoneQr src={qrSrc} />
           <div style={{ background: YELLOW, padding: "10px 10px", fontSize: 9, fontWeight: 700, lineHeight: 1.4, textAlign: "center", color: "#1a1a1a", textTransform: "uppercase", letterSpacing: 0.2 }}>
             Choose mobile tickets delivery to have tickets sent directly to your phone.
           </div>
@@ -151,9 +150,9 @@ export default function EzyTicketSheet({ ticket }) {
 
       {/* Ticket body */}
       <div style={{ display: "flex", margin: "18px 22px 0", border: `1px solid ${HAIR}`, height: 296 }}>
-        {/* Vertical barcode */}
-        <div style={{ width: 118, display: "flex", alignItems: "center", justifyContent: "center", borderRight: `1px solid ${HAIR}` }}>
-          <Barcode serial={t.serial_number} />
+        {/* Scannable code */}
+        <div style={{ width: 140, display: "flex", alignItems: "center", justifyContent: "center", borderRight: `1px solid ${HAIR}` }}>
+          <QrBlock src={qrSrc} serial={t.serial_number} />
         </div>
 
         {/* Centre panel */}

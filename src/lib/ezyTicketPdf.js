@@ -8,14 +8,14 @@ function fileName(ticket) {
 }
 
 /**
- * Renders the off-screen ezyTicket sheet into a single-page A4 PDF
- * and downloads it.
+ * Renders the off-screen ezyTicket sheet into a single-page A4 PDF, then
+ * hands it to the phone's share sheet (so it can be saved to the device)
+ * or downloads it where sharing isn't available.
  */
 export async function downloadEzyTicketPdf(element, ticket) {
   const canvas = await html2canvas(element, {
     scale: 2,
     backgroundColor: "#ffffff",
-    useCORS: true,
     logging: false,
   });
 
@@ -33,5 +33,19 @@ export async function downloadEzyTicketPdf(element, ticket) {
   }
 
   pdf.addImage(imgData, "JPEG", (pageW - w) / 2, 0, w, h);
-  pdf.save(fileName(ticket));
+
+  const name = fileName(ticket);
+
+  try {
+    const blob = pdf.output("blob");
+    const file = new File([blob], name, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+  }
+
+  pdf.save(name);
 }

@@ -1,21 +1,44 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import EzyTicketSheet from "./EzyTicketSheet";
 import { downloadEzyTicketPdf } from "@/lib/ezyTicketPdf";
+import { loadEzyTicketAssets } from "@/lib/ticketPdfAssets";
 
 /**
  * "Download PDF" button that renders the Ticketek ezyTicket replica
- * off-screen and downloads it as a single-page A4 PDF.
+ * off-screen and saves it as a single-page A4 PDF.
  */
 export default function DownloadTicketPdfButton({ ticket }) {
   const sheetRef = useRef(null);
+  const assetsRef = useRef(null);
+  const [assets, setAssets] = useState({ image: "", qr: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // Pre-load the event picture and scannable code so they are painted in the PDF
+  useEffect(() => {
+    let alive = true;
+    assetsRef.current = null;
+    loadEzyTicketAssets(ticket).then((loaded) => {
+      if (!alive) return;
+      assetsRef.current = loaded;
+      setAssets(loaded);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ticket?.event_image, ticket?.serial_number]);
 
   const handleDownload = async () => {
     if (busy || !sheetRef.current) return;
     setBusy(true);
     setError("");
     try {
+      if (!assetsRef.current) {
+        const loaded = await loadEzyTicketAssets(ticket);
+        assetsRef.current = loaded;
+        setAssets(loaded);
+        await new Promise((r) => setTimeout(r, 250));
+      }
       await downloadEzyTicketPdf(sheetRef.current, ticket);
     } catch (e) {
       setError("Could not create the PDF. Please try again.");
@@ -59,7 +82,7 @@ export default function DownloadTicketPdfButton({ ticket }) {
       {/* Off-screen A4 sheet used for the PDF */}
       <div style={{ position: "fixed", left: -9999, top: 0, width: 794, zIndex: -1, pointerEvents: "none" }} aria-hidden="true">
         <div ref={sheetRef}>
-          <EzyTicketSheet ticket={ticket} />
+          <EzyTicketSheet ticket={ticket} imageSrc={assets.image} qrSrc={assets.qr} />
         </div>
       </div>
     </>
