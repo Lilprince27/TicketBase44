@@ -20,13 +20,11 @@
     },
     "authorization_fee": {
       "type": "number",
-      "minimum": 0,
       "title": "Authorization Fee",
       "default": 0
     },
     "name_change_fee": {
       "type": "number",
-      "minimum": 0,
       "title": "Name Change Fee",
       "default": 0
     }

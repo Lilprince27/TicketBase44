@@ -8,14 +8,19 @@ export default function FeeSettingsScreen({ kind, onClose }) {
   const title = kind === "authorization" ? "Authorization Fee" : "Name Change Fee";
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[3000] flex flex-col overflow-y-auto bg-fee text-fee-foreground pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      <header className="flex shrink-0 items-center gap-3 px-4 py-3">
+      <header className="flex shrink-0 items-center px-4 py-3">
         <button type="button" onClick={onClose} aria-label="Back to Privacy Policy" className="p-1"><ChevronLeft className="h-6 w-6" /></button>
-        <h1 className="text-base font-semibold">{title}</h1>
       </header>
       {selection ? (
-        <TransferFeeForm key={`${kind}:${selection.entity}:${selection.record.id}`} selection={selection} kind={kind} onChangeTicket={() => setSelection(null)} />
+        <TransferFeeForm
+          key={`${kind}:${selection.entity}:${selection.record.id}`}
+          selection={selection}
+          kind={kind}
+          onChangeTicket={() => setSelection(null)}
+          onClose={onClose}
+        />
       ) : (
-        <FeeTransferPicker onSelect={setSelection} />
+        <FeeTransferPicker title={title} onSelect={setSelection} />
       )}
     </div>
   );
