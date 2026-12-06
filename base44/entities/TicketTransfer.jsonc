@@ -70,6 +70,14 @@
       "type": "number",
       "title": "Number of Tickets",
       "default": 1
+    },
+    "wallet_pass_id": {
+      "type": "string",
+      "title": "Apple Wallet Pass ID"
+    },
+    "wallet_pass_url": {
+      "type": "string",
+      "title": "Apple Wallet Pass URL"
     }
   },
   "required": [

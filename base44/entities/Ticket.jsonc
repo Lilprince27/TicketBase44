@@ -124,6 +124,14 @@
     "active_transfer_id": {
       "type": "string",
       "title": "Active Transfer Record ID"
+    },
+    "wallet_pass_id": {
+      "type": "string",
+      "title": "Apple Wallet Pass ID"
+    },
+    "wallet_pass_url": {
+      "type": "string",
+      "title": "Apple Wallet Pass URL"
     }
   },
   "required": [

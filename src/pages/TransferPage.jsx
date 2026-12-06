@@ -160,6 +160,11 @@ export default function TransferPage() {
         ...(accepterName ? { recipient_name: accepterName } : {}),
       });
 
+      // Issue the recipient's Apple Wallet pass now, so it opens instantly later
+      try {
+        await base44.functions.invoke("generateAppleWalletPass", { transfer_token: token });
+      } catch (e) {}
+
       // Create audit log
       try {
         await base44.entities.TransferAuditLog.create({
@@ -513,7 +518,7 @@ export default function TransferPage() {
 
       {/* TICKET DETAIL — full ticket view after acceptance, with only Apple Wallet button */}
       {step === "ticket_detail" && ticket && (
-        <TransferTicketDetail ticket={ticket} onBack={() => setStep("accept_page")} />
+        <TransferTicketDetail ticket={ticket} transferToken={token} onBack={() => setStep("accept_page")} />
       )}
 
       {/* DECLINED */}

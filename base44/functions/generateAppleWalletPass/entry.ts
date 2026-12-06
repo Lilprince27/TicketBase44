@@ -1,84 +1,141 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 
-// Generates a real Apple Wallet pass via the PassNinja API.
-// Frontend sends the ticket object; we map it to the pass template's fields
-// and return the landing URL that installs the pass on the device.
-export default async function(req) {
+const API = 'https://api.passmint.com';
+const TEMPLATE_ID = 'tmpl_jtv21q1dng54tff9e165xl5u';
+const FIELD_GROUPS = ['headerFields', 'primaryFields', 'secondaryFields', 'auxiliaryFields', 'backFields'];
+
+const fail = (status, error) => Response.json({ error }, { status });
+
+function templateFieldKeys(template) {
+  const keys = [];
+  for (const group of FIELD_GROUPS) {
+    for (const field of (template && template.design && template.design[group]) || []) {
+      if (field && field.key) keys.push(field.key);
+    }
+  }
+  return keys;
+}
+
+async function resolveTarget(base44, body, user) {
+  if (body.ticket_id) {
+    if (!user || !user.email) throw Object.assign(new Error('Sign in to add this ticket to Apple Wallet.'), { status: 401 });
+    const rows = await base44.asServiceRole.entities.Ticket.filter({ id: String(body.ticket_id) });
+    const record = rows[0];
+    if (!record) throw Object.assign(new Error('Ticket not found'), { status: 404 });
+    if ((record.owner_email || '').toLowerCase() !== user.email.toLowerCase()) {
+      throw Object.assign(new Error('You can only add your own tickets to Apple Wallet.'), { status: 403 });
+    }
+    return { entity: 'Ticket', record, ticket: record, holderName: record.holder_name || '', holderEmail: record.owner_email || '' };
+  }
+  if (body.share_token) {
+    const rows = await base44.asServiceRole.entities.SharedTicket.filter({ share_token: String(body.share_token) });
+    const record = rows[0];
+    if (!record) throw Object.assign(new Error('This share link is no longer valid.'), { status: 404 });
+    if (!record.accepted_by) throw Object.assign(new Error('This ticket can be added to Apple Wallet only after it has been accepted.'), { status: 403 });
+    let ticket = {};
+    try { ticket = JSON.parse(record.ticket_snapshot || '{}'); } catch { ticket = {}; }
+    return { entity: 'SharedTicket', record, ticket, holderName: record.recipient_name || '', holderEmail: record.accepted_by || '' };
+  }
+  if (body.transfer_token) {
+    const rows = await base44.asServiceRole.entities.TicketTransfer.filter({ secure_token: String(body.transfer_token) });
+    const record = rows[0];
+    if (!record) throw Object.assign(new Error('This transfer link is no longer valid.'), { status: 404 });
+    if (record.status !== 'accepted') throw Object.assign(new Error('This ticket can be added to Apple Wallet only after the transfer is accepted.'), { status: 403 });
+    let ticket = {};
+    try { ticket = JSON.parse(record.ticket_snapshot || '{}'); } catch (e) {}
+    return { entity: 'TicketTransfer', record, ticket, holderName: record.recipient_name || '', holderEmail: record.recipient_email || '' };
+  }
+  throw Object.assign(new Error('A ticket, share or transfer reference is required'), { status: 400 });
+}
+
+async function savePass(base44, entity, recordId, pass, url) {
+  const data = { wallet_pass_id: pass.id, wallet_pass_url: url };
+  if (entity === 'Ticket') return base44.asServiceRole.entities.Ticket.update(recordId, data);
+  if (entity === 'SharedTicket') return base44.asServiceRole.entities.SharedTicket.update(recordId, data);
+  return base44.asServiceRole.entities.TicketTransfer.update(recordId, data);
+}
+
+// Issues an Apple Wallet pass with Passmint for a ticket the caller may hold:
+// their own ticket, or a transfer/share they have already accepted. The pass is
+// stored on the record, so reopening a ticket reuses it instead of issuing another.
+export default async function handler(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const apiKey = secrets.get('PASSMINT_API_KEY');
+    if (!apiKey) return fail(500, 'Wallet passes are not configured yet.');
 
-    const apiKey = secrets.get("PASSNINJA_API_KEY");
-    const accountId = secrets.get("PASSNINJA_ACCOUNT_ID");
-    const templateId = secrets.get("PASSNINJA_TEMPLATE_ID");
-    if (!apiKey || !accountId || !templateId) {
-      return Response.json(
-        { error: 'PassNinja credentials not configured. Set PASSNINJA_API_KEY, PASSNINJA_ACCOUNT_ID and PASSNINJA_TEMPLATE_ID in app secrets.' },
-        { status: 500 }
-      );
+    const body = await req.json().catch(() => ({}));
+    if (!body.ticket_id && !body.share_token && !body.transfer_token) {
+      return fail(400, 'A ticket, share or transfer reference is required');
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
-      return Response.json({ error: 'Invalid request body' }, { status: 400 });
-    }
-    const ticket = body?.ticket;
-    if (!ticket || !ticket.serial_number) {
-      return Response.json({ error: 'Ticket data with a serial_number is required' }, { status: 400 });
+    const user = await base44.auth.me().catch(() => null);
+    const target = await resolveTarget(base44, body, user);
+    const { record } = target;
+    if (record.wallet_pass_url) {
+      return Response.json({ url: record.wallet_pass_url, passId: record.wallet_pass_id || null, reused: true });
     }
 
-    const verifyUrl = `https://www.ticketek.com.au/t/${(ticket.serial_number || "").trim() || "0"}`;
+    const tplRes = await fetch(`${API}/v1/templates/${TEMPLATE_ID}`, {
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    });
+    if (!tplRes.ok) return fail(502, 'Could not read the Apple Wallet template. Please try again.');
+    const template = await tplRes.json();
 
-    // Standard PassNinja event-ticket field keys. Match these keys to the
-    // fields you define on your PassNinja pass template in the dashboard.
-    const passFields = {
-      "primary.value": ticket.event_name || "Event Ticket",
-      "secondary.1.value": ticket.venue_name || "",
-      "secondary.2.value": ticket.event_date || "",
-      "auxiliary.1.value": ticket.section_bay || ticket.level_stand || "",
-      "auxiliary.2.value": ticket.row || "",
-      "auxiliary.3.value": ticket.seat_number || "",
-      "header.value": ticket.ticket_type || "General Admission",
-      "barcode.value": verifyUrl,
+    const lookup = {
+      eventname: target.ticket.event_name,
+      event: target.ticket.event_name,
+      date: target.ticket.event_date,
+      eventdate: target.ticket.event_date,
+      doors: target.ticket.event_date,
+      venue: target.ticket.venue_name,
+      section: target.ticket.section_bay || target.ticket.level_stand || '',
+      row: target.ticket.row,
+      gate: target.ticket.entry_gate,
+      seat: target.ticket.seat_number,
+      holder: target.holderName,
+      holdername: target.holderName,
+      attendee: target.holderName,
+      ticketref: target.ticket.serial_number,
+      serial: target.ticket.serial_number,
+      serialnumber: target.ticket.serial_number,
     };
-    if (ticket.event_image) passFields["strip.image"] = ticket.event_image;
+    const fieldValues = {};
+    for (const key of templateFieldKeys(template)) {
+      const value = lookup[String(key).toLowerCase()];
+      if (value) fieldValues[key] = value;
+    }
 
-    const pnRes = await fetch('https://api.passninja.com/v1/passes', {
+    const createRes = await fetch(`${API}/v1/passes`, {
       method: 'POST',
       headers: {
-        'X-API-KEY': apiKey,
-        'X-ACCOUNT-ID': accountId,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': `${target.entity}:${target.record.id}`,
       },
-      body: JSON.stringify({ passTemplate: templateId, pass: passFields }),
+      body: JSON.stringify({
+        template_id: TEMPLATE_ID,
+        holder_name: target.holderName || target.holderEmail || 'Ticket holder',
+        holder_email: target.holderEmail || null,
+        field_values: fieldValues,
+        metadata: {
+          app: 'ticketekau',
+          ticket_reference: target.ticket.serial_number || '',
+          ticket_id: target.record.id,
+          source: target.entity,
+        },
+      }),
+      signal: AbortSignal.timeout(20000),
     });
 
-    if (!pnRes.ok) {
-      const errText = await pnRes.text().catch(() => '');
-      return Response.json(
-        { error: `PassNinja error (${pnRes.status}): ${errText || pnRes.statusText}` },
-        { status: 502 }
-      );
-    }
-
-    const pnData = await pnRes.json();
-    const landingUrl = pnData?.urls?.landing;
-    if (!landingUrl) {
-      return Response.json(
-        { error: 'PassNinja response did not include a landing URL' },
-        { status: 502 }
-      );
-    }
-
-    return Response.json({ landingUrl, serialNumber: pnData.serialNumber || null });
+    if (!createRes.ok) return fail(502, 'Apple Wallet pass could not be created. Please try again.');
+    const pass = await createRes.json();
+    const url = pass.url || pass.download_url;
+    if (!url) return fail(502, 'Apple Wallet did not return a pass link.');
+    await savePass(base44, target.entity, target.record.id, pass, url);
+    return Response.json({ url, passId: pass.id, serialNumber: pass.serial_number || null, mode: pass.mode || null });
   } catch (error) {
-    return Response.json(
-      { error: error.message || 'Failed to generate wallet pass' },
-      { status: 500 }
-    );
+    return fail(error.status || 500, error.message || 'Failed to create the wallet pass');
   }
 }

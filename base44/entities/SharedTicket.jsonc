@@ -49,6 +49,14 @@
     "claimed_date": {
       "type": "string",
       "title": "Claimed Date (when ticket was added to recipient wallet)"
+    },
+    "wallet_pass_id": {
+      "type": "string",
+      "title": "Apple Wallet Pass ID"
+    },
+    "wallet_pass_url": {
+      "type": "string",
+      "title": "Apple Wallet Pass URL"
     }
   },
   "required": [

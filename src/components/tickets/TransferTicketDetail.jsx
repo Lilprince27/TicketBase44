@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import AppleWalletModal from "./AppleWalletModal";
 import WalletPassButton from "./WalletPassButton";
+import AppleWalletModal from "./AppleWalletModal";
 import DownloadTicketPdfButton from "./DownloadTicketPdfButton";
 import { buildTicketUrl } from "@/lib/ticketUtils";
 import { formatHolderName } from "@/lib/holderTitle";
@@ -14,10 +14,10 @@ const isAndroid = () => /android/i.test(navigator.userAgent);
  * Renders the full ticket details from the transfer snapshot with
  * ONLY the "Add to Apple Wallet" button (no Share button).
  */
-export default function TransferTicketDetail({ ticket, onBack }) {
+export default function TransferTicketDetail({ ticket, onBack, shareToken, transferToken }) {
   const navigate = useNavigate();
-  const [showWallet, setShowWallet] = useState(false);
   const [profileName, setProfileName] = useState("");
+  const [showWallet, setShowWallet] = useState(false);
 
   // "Held by" uses the recipient's saved profile name
   useEffect(() => {
@@ -148,7 +148,7 @@ export default function TransferTicketDetail({ ticket, onBack }) {
                 Google Wallet
               </button>
             ) : (
-              <WalletPassButton ticket={ticket} compact />
+              <WalletPassButton ticket={ticket} shareToken={shareToken} transferToken={transferToken} compact />
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>

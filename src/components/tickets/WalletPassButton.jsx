@@ -1,18 +1,39 @@
 import { useState } from "react";
-import AppleWalletModal from "./AppleWalletModal";
+import { base44 } from "@/api/base44Client";
 
 /**
- * "Add to Apple Wallet" button that opens a preview of the wallet pass
- * view (AppleWalletModal). The user views the pass and taps Done; no real
- * pass is generated or added to the wallet.
+ * "Add to Apple Wallet" — issues a real Passmint pass for this ticket and opens
+ * the pass link so the holder can add it to Apple Wallet. The backend reuses the
+ * pass already stored on the ticket, so repeated taps never create duplicates.
  */
-export default function WalletPassButton({ ticket, compact = false }) {
-  const [showPreview, setShowPreview] = useState(false);
+export default function WalletPassButton({ ticket, ticketId, shareToken, transferToken, compact = false }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const addToWallet = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await base44.functions.invoke("generateAppleWalletPass", {
+        ...(ticketId ? { ticket_id: ticketId } : {}),
+        ...(shareToken ? { share_token: shareToken } : {}),
+        ...(transferToken ? { transfer_token: transferToken } : {}),
+      });
+      const url = res.data?.url;
+      if (!url) throw new Error(res.data?.error || "Apple Wallet pass could not be created.");
+      window.location.href = url;
+    } catch (e) {
+      setError(e?.response?.data?.error || e?.message || "Apple Wallet pass could not be created. Please try again.");
+      setBusy(false);
+    }
+  };
 
   return (
-    <>
+    <div>
       <button
-        onClick={() => setShowPreview(true)}
+        onClick={addToWallet}
+        disabled={busy}
         style={{
           backgroundColor: "black",
           color: "white",
@@ -26,7 +47,8 @@ export default function WalletPassButton({ ticket, compact = false }) {
           alignItems: "center",
           justifyContent: "center",
           gap: compact ? 6 : 8,
-          cursor: "pointer",
+          cursor: busy ? "default" : "pointer",
+          opacity: busy ? 0.7 : 1,
           whiteSpace: "nowrap",
         }}
       >
@@ -35,12 +57,9 @@ export default function WalletPassButton({ ticket, compact = false }) {
           alt="Wallet Icon"
           style={{ height: compact ? 24 : 32 }}
         />
-        {compact ? "Apple Wallet" : "Add to Apple Wallet"}
+        {busy ? "Preparing pass…" : compact ? "Apple Wallet" : "Add to Apple Wallet"}
       </button>
-
-      {showPreview && (
-        <AppleWalletModal ticket={ticket} onClose={() => setShowPreview(false)} />
-      )}
-    </>
+      {error && <p style={{ margin: "6px 0 0", fontSize: 12, color: "#b91c1c", textAlign: "center" }}>{error}</p>}
+    </div>
   );
 }

@@ -251,7 +251,7 @@ export default function TicketDetailPage() {
               Add to Google Wallet
             </button>
           ) : (
-            <WalletPassButton ticket={ticket} />
+            <WalletPassButton ticket={ticket} ticketId={ticket.id} />
           )
         )}
 
