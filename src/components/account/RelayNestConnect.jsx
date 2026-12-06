@@ -18,6 +18,7 @@ export default function RelayNestConnect({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showRelay, setShowRelay] = useState(false);
 
   const load = async (email) => {
     const page = await base44.entities.RelayNestConnection.filter(
@@ -108,9 +109,27 @@ export default function RelayNestConnect({ onClose }) {
             </form>
           )}
 
-          <a href={RELAY_NEST_URL} target="_blank" rel="noopener noreferrer" className="mt-3 block w-full rounded-lg border border-account-foreground/25 py-3 text-center text-sm font-semibold">
+          <button type="button" onClick={() => setShowRelay(true)} className="mt-3 w-full rounded-lg border border-account-foreground/25 py-3 text-center text-sm font-semibold">
             Open Relay Nest
-          </a>
+          </button>
+        </div>
+      )}
+
+      {showRelay && (
+        <div role="dialog" aria-modal="true" aria-label="Relay Nest" className="fixed inset-0 z-[3100] flex flex-col bg-account text-account-foreground">
+          <header className="flex shrink-0 items-center gap-3 border-b border-account-foreground/10 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)]">
+            <button type="button" onClick={() => setShowRelay(false)} aria-label="Back to code entry" className="p-1"><ChevronLeft className="h-6 w-6" /></button>
+            <div className="min-w-0">
+              <h1 className="text-base font-semibold leading-tight">Relay Nest</h1>
+              <p className="truncate text-[11px] opacity-60">Buy your plan, then come back and paste the code</p>
+            </div>
+          </header>
+          <iframe
+            src={RELAY_NEST_URL}
+            title="Relay Nest"
+            allow="clipboard-write; payment"
+            className="w-full flex-1 border-0 bg-white"
+          />
         </div>
       )}
     </div>
