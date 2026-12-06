@@ -42,7 +42,7 @@
     },
     "granted_by": {
       "type": "string",
-      "title": "Approved By"
+      "title": "Confirmed By"
     }
   },
   "required": [
@@ -51,7 +51,9 @@
   ],
   "rls": {
     "create": {
-      "data.user_email": "{{user.email}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [

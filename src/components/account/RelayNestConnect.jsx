@@ -37,7 +37,6 @@ export default function RelayNestConnect({ onClose }) {
   }, []);
 
   const approved = connections.find((item) => item.status === "approved");
-  const pending = connections.find((item) => item.status === "pending");
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -53,7 +52,7 @@ export default function RelayNestConnect({ onClose }) {
         await load(user.email);
       }
     } catch (e) {
-      setError(e?.response?.data?.error || "Could not submit this code. Please try again.");
+      setError(e?.response?.data?.error || "Could not check this code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -71,7 +70,7 @@ export default function RelayNestConnect({ onClose }) {
       ) : (
         <div className="mx-auto w-full max-w-lg px-5 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-6">
           <p className="text-sm leading-6 opacity-80">
-            Buy a plan on Relay Nest, copy the connection code it shows, and paste it below. Your subscription is added to this account once the code is confirmed.
+            Buy a plan on Relay Nest, copy the connection code it shows, and paste it below. The app checks the code with Relay Nest and switches your subscription on straight away.
           </p>
 
           <div className="mt-5 rounded-xl border border-account-foreground/15 p-4">
@@ -85,14 +84,6 @@ export default function RelayNestConnect({ onClose }) {
               <div>
                 <p className="text-sm font-bold">Connected to Relay Nest</p>
                 <p className="mt-1 text-sm opacity-80">{PLAN_LABELS[approved.duration] || "Your"} subscription is active on this account.</p>
-              </div>
-            </div>
-          ) : pending ? (
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
-              <Clock3 className="mt-0.5 h-5 w-5 text-amber-600" />
-              <div>
-                <p className="text-sm font-bold">Code submitted</p>
-                <p className="mt-1 text-sm opacity-80">Code {pending.code} is waiting to be confirmed. Your subscription appears here as soon as it is approved.</p>
               </div>
             </div>
           ) : (
@@ -109,7 +100,7 @@ export default function RelayNestConnect({ onClose }) {
               />
               {error && <p role="alert" className="mt-2 text-sm text-red-500">{error}</p>}
               <button type="submit" disabled={!code.trim() || busy} className="mt-4 w-full rounded-lg bg-primary py-4 text-sm font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
-                {busy ? "Checking..." : "Connect account"}
+                {busy ? "Checking with Relay Nest..." : "Connect account"}
               </button>
             </form>
           )}
