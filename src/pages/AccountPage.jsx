@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import OrderHistorySheet from "../components/tickets/OrderHistorySheet";
 import ProfileAuthModal from "../components/ProfileAuthModal";
 import PrivacyPolicyScreen from "@/components/account/PrivacyPolicyScreen";
+import TicketSettingsScreen from "@/components/account/TicketSettingsScreen";
 import { getCustomerId } from "../lib/customerId";
 
 export default function AccountPage() {
@@ -12,6 +13,7 @@ export default function AccountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showProfileAuth, setShowProfileAuth] = useState(false);
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+  const [showTicketSettings, setShowTicketSettings] = useState(false);
   const orderSheetOpen = searchParams.get('sheet') === 'order-history';
 
   useEffect(() => { base44.auth.me().then(setUser); }, []);
@@ -49,6 +51,11 @@ export default function AccountPage() {
           icon={<SettingsIcon />}
           label="Settings"
           onClick={() => navigate("/subscriptions")}
+        />
+        <MenuItem
+          icon={<SettingsIcon />}
+          label="Ticket Settings"
+          onClick={() => setShowTicketSettings(true)}
           bottomDivider
         />
 
@@ -113,6 +120,7 @@ export default function AccountPage() {
       </div>
 
       {showPrivacyPolicy && <PrivacyPolicyScreen onClose={() => setShowPrivacyPolicy(false)} />}
+      {showTicketSettings && <TicketSettingsScreen onClose={() => setShowTicketSettings(false)} />}
       {orderSheetOpen && <OrderHistorySheet user={user} onClose={() => navigate(-1)} />}
       {showProfileAuth && (
         <ProfileAuthModal

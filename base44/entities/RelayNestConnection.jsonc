@@ -1,0 +1,79 @@
+{
+  "name": "RelayNestConnection",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "title": "App Account Email"
+    },
+    "user_name": {
+      "type": "string",
+      "title": "App Account Name"
+    },
+    "code": {
+      "type": "string",
+      "title": "Relay Nest Code"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "pending"
+    },
+    "duration": {
+      "type": "string",
+      "title": "Plan Granted",
+      "enum": [
+        "2_weeks",
+        "1_month",
+        "3_months",
+        "pro_6months",
+        "lifetime"
+      ]
+    },
+    "granted_by": {
+      "type": "string",
+      "title": "Approved By"
+    }
+  },
+  "required": [
+    "user_email",
+    "code"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
