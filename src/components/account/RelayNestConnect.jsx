@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { base44 } from "@/api/base44Client";
 import { ChevronLeft, Clock3, CheckCircle2 } from "lucide-react";
 
@@ -115,22 +116,28 @@ export default function RelayNestConnect({ onClose }) {
         </div>
       )}
 
-      {showRelay && (
-        <div role="dialog" aria-modal="true" aria-label="Relay Nest" className="fixed inset-0 z-[3100] flex flex-col bg-account text-account-foreground">
+      {showRelay && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Subscription setup" className="fixed inset-0 z-[3100] flex flex-col bg-account text-account-foreground">
           <header className="flex shrink-0 items-center gap-3 border-b border-account-foreground/10 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)]">
             <button type="button" onClick={() => setShowRelay(false)} aria-label="Back to code entry" className="p-1"><ChevronLeft className="h-6 w-6" /></button>
             <div className="min-w-0">
-              <h1 className="text-base font-semibold leading-tight">Relay Nest</h1>
-              <p className="truncate text-[11px] opacity-60">Buy your plan, then come back and paste the code</p>
+              <h1 className="text-base font-semibold leading-tight">Subscription setup</h1>
+              <p className="truncate text-[11px] opacity-60">Choose your plan here, then paste the code on the next screen</p>
             </div>
           </header>
           <iframe
             src={RELAY_NEST_URL}
-            title="Relay Nest"
+            title="Relay Nest subscription setup"
             allow="clipboard-write; payment"
             className="w-full flex-1 border-0 bg-white"
           />
-        </div>
+          <div className="shrink-0 border-t border-account-foreground/10 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+            <button type="button" onClick={() => setShowRelay(false)} className="w-full rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground">
+              I have my code
+            </button>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
