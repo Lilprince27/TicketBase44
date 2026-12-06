@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 
 const API = 'https://api.passmint.com';
-const TEMPLATE_ID = 'tmpl_jtv21q1dng54tff9e165xl5u';
+const TEMPLATE_ID = 'tmpl_dvb3epg8xp8cyt4w2ci4c0j7';
 const FIELD_GROUPS = ['headerFields', 'primaryFields', 'secondaryFields', 'auxiliaryFields', 'backFields'];
 
 const fail = (status, error) => Response.json({ error }, { status });
@@ -83,23 +83,28 @@ export default async function handler(req) {
     if (!tplRes.ok) return fail(502, 'Could not read the Apple Wallet template. Please try again.');
     const template = await tplRes.json();
 
+    const ticket = target.ticket;
+    const rowSeat = ticket.row ? `${ticket.row}/${ticket.seat_number || '-'}` : (ticket.seat_number || '');
     const lookup = {
-      eventname: target.ticket.event_name,
-      event: target.ticket.event_name,
-      date: target.ticket.event_date,
-      eventdate: target.ticket.event_date,
-      doors: target.ticket.event_date,
-      venue: target.ticket.venue_name,
-      section: target.ticket.section_bay || target.ticket.level_stand || '',
-      row: target.ticket.row,
-      gate: target.ticket.entry_gate,
-      seat: target.ticket.seat_number,
+      eventname: ticket.event_name,
+      event: ticket.event_name,
+      date: ticket.event_date,
+      eventdate: ticket.event_date,
+      doors: ticket.event_date,
+      venue: ticket.venue_name,
+      tickettype: ticket.ticket_type,
+      section: ticket.section_bay || ticket.level_stand || '',
+      rowseat: rowSeat,
+      row: ticket.row,
+      seat: ticket.seat_number,
+      aisle: ticket.door_area || ticket.entry_gate,
+      gate: ticket.entry_gate,
       holder: target.holderName,
       holdername: target.holderName,
       attendee: target.holderName,
-      ticketref: target.ticket.serial_number,
-      serial: target.ticket.serial_number,
-      serialnumber: target.ticket.serial_number,
+      ticketref: ticket.serial_number || ticket.order_number || target.record.id,
+      serial: ticket.serial_number,
+      serialnumber: ticket.serial_number,
     };
     const fieldValues = {};
     for (const key of templateFieldKeys(template)) {
