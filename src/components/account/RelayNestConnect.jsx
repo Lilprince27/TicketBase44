@@ -84,6 +84,9 @@ export default function RelayNestConnect({ onClose }) {
               <div>
                 <p className="text-sm font-bold">Connected to Relay Nest</p>
                 <p className="mt-1 text-sm opacity-80">{PLAN_LABELS[approved.duration] || "Your"} subscription is active on this account.</p>
+                {approved.granted_by && approved.granted_by !== "Relay Nest" && (
+                  <p className="mt-1 break-all text-xs opacity-70">Relay Nest account: {approved.granted_by}</p>
+                )}
               </div>
             </div>
           ) : (
