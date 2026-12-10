@@ -1,0 +1,117 @@
+{
+  "name": "Event",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Event Name"
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "Subtitle / Tour Name"
+    },
+    "category": {
+      "type": "string",
+      "title": "Category",
+      "enum": [
+        "Music",
+        "Sports",
+        "Arts & Theatre",
+        "Family",
+        "Comedy"
+      ],
+      "enumColors": [
+        "purple",
+        "green",
+        "blue",
+        "yellow",
+        "pink"
+      ]
+    },
+    "event_date": {
+      "type": "string",
+      "title": "Event Date (ISO)"
+    },
+    "date_label": {
+      "type": "string",
+      "title": "Date and Time (display)"
+    },
+    "venue_name": {
+      "type": "string",
+      "title": "Venue"
+    },
+    "city": {
+      "type": "string",
+      "title": "City"
+    },
+    "state": {
+      "type": "string",
+      "title": "State / Region"
+    },
+    "country": {
+      "type": "string",
+      "title": "Country",
+      "enum": [
+        "AU",
+        "NZ"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ]
+    },
+    "image_url": {
+      "type": "string",
+      "title": "Event Image URL"
+    },
+    "presenter": {
+      "type": "string",
+      "title": "Presenter"
+    },
+    "is_featured": {
+      "type": "boolean",
+      "title": "Featured",
+      "default": false
+    },
+    "is_trending": {
+      "type": "boolean",
+      "title": "Trending",
+      "default": false
+    },
+    "is_waitlist": {
+      "type": "boolean",
+      "title": "Waitlist",
+      "default": false
+    },
+    "search_text": {
+      "type": "string",
+      "title": "Search Text"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "event_date",
+    "venue_name",
+    "city",
+    "country"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
