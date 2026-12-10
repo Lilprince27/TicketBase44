@@ -11,6 +11,7 @@ import StellaChat from "../components/stella/StellaChat";
 import PullToRefresh from "../components/PullToRefresh";
 import { getEventCountry } from "@/lib/countryPreference";
 import { getRecentSearches, addRecentSearch } from "@/lib/recentSearches";
+import { fetchFeedPage } from "@/lib/eventFeed";
 
 const PAGE_SIZE = 20;
 const SECTION_SIZE = 12;
@@ -89,13 +90,35 @@ export default function EventsPage() {
     setLoadingMore(false);
   }, []);
 
+  const feedCursorRef = useRef(null);
+  const loadFeed = useCallback(async (replace) => {
+    if (replace) setLoading(true);
+    else setLoadingMore(true);
+    const { items, cursors, hasMore: more } = await fetchFeedPage(replace ? [] : feedCursorRef.current || []);
+    const cards = items.map(toCard);
+    setEvents((prev) => (replace ? cards : [...prev, ...cards]));
+    feedCursorRef.current = cursors;
+    setHasMore(more);
+    setLoading(false);
+    setLoadingMore(false);
+  }, []);
+
   const loadSections = useCallback(async () => {
     setSectionsLoading(true);
     // Each row lands on screen the moment its own query returns, instead of
     // waiting for all six to finish before anything is shown.
     const grab = async (flag, country, key) => {
-      const page = await base44.entities.Event.filter({ [flag]: true, country }, { sort: "event_date", limit: SECTION_SIZE });
-      const cards = (page.items || []).map(toCard);
+      const page = await base44.entities.Event.filter({ [flag]: true, country }, { sort: "event_date", limit: SECTION_SIZE * 4 });
+      // One card per event, even when the catalogue holds repeat entries.
+      const seen = new Set();
+      const cards = [];
+      for (const item of page.items || []) {
+        const k = `${item.title}|${item.event_date}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        cards.push(toCard(item));
+        if (cards.length === SECTION_SIZE) break;
+      }
       setSections((prev) => ({ ...prev, [key]: cards }));
     };
     await Promise.all([
@@ -120,36 +143,46 @@ export default function EventsPage() {
     const delay = searchQuery.trim() ? 500 : 0;
     const timer = setTimeout(() => {
       setCursor(null);
-      fetchEvents(searchQuery, CATEGORIES[activeTab], null, true);
+      if (searchQuery.trim() || activeTab !== 0) {
+        fetchEvents(searchQuery, CATEGORIES[activeTab], null, true);
+      } else {
+        loadFeed(true);
+      }
       if (searchQuery.trim().length >= 2) {
         addRecentSearch(searchQuery.trim());
         setRecentSearches(getRecentSearches());
       }
     }, delay);
     return () => clearTimeout(timer);
-  }, [searchQuery, activeTab, fetchEvents]);
+  }, [searchQuery, activeTab, fetchEvents, loadFeed]);
 
   const handlePullRefresh = useCallback(async () => {
     await Promise.all([
-      fetchEvents(searchQuery, CATEGORIES[activeTab], null, true),
+      searchQuery.trim() || activeTab !== 0
+        ? fetchEvents(searchQuery, CATEGORIES[activeTab], null, true)
+        : loadFeed(true),
       loadSections(),
     ]);
-  }, [fetchEvents, loadSections, searchQuery, activeTab]);
+  }, [fetchEvents, loadFeed, loadSections, searchQuery, activeTab]);
 
   const stateRef = useRef({});
-  stateRef.current = { hasMore, loadingMore, loading, cursor, searchQuery, activeTab };
+  stateRef.current = {
+    hasMore, loadingMore, loading, cursor, searchQuery, activeTab,
+    feedMode: !searchQuery.trim() && activeTab === 0,
+  };
 
   useEffect(() => {
     if (!loaderEl) return;
     const obs = new IntersectionObserver((entries) => {
       const s = stateRef.current;
       if (entries[0].isIntersecting && s.hasMore && !s.loadingMore && !s.loading) {
-        fetchEvents(s.searchQuery, CATEGORIES[s.activeTab], s.cursor, false);
+        if (s.feedMode) loadFeed(false);
+        else fetchEvents(s.searchQuery, CATEGORIES[s.activeTab], s.cursor, false);
       }
     }, { threshold: 0.1 });
     obs.observe(loaderEl);
     return () => obs.disconnect();
-  }, [loaderEl, fetchEvents]);
+  }, [loaderEl, fetchEvents, loadFeed]);
 
   const isFeaturedMode = !searchQuery.trim() && activeTab === 0;
   const showAU = eventCountry === "both" || eventCountry === "AU";
