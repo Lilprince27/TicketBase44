@@ -90,19 +90,22 @@ export default function EventsPage() {
   }, []);
 
   const loadSections = useCallback(async () => {
-    const grab = async (flag, country) => {
+    setSectionsLoading(true);
+    // Each row lands on screen the moment its own query returns, instead of
+    // waiting for all six to finish before anything is shown.
+    const grab = async (flag, country, key) => {
       const page = await base44.entities.Event.filter({ [flag]: true, country }, { sort: "event_date", limit: SECTION_SIZE });
-      return (page.items || []).map(toCard);
+      const cards = (page.items || []).map(toCard);
+      setSections((prev) => ({ ...prev, [key]: cards }));
     };
-    const [auFeatured, auTrending, auWaitlists, nzFeatured, nzTrending, nzWaitlists] = await Promise.all([
-      grab("is_featured", "AU"),
-      grab("is_trending", "AU"),
-      grab("is_waitlist", "AU"),
-      grab("is_featured", "NZ"),
-      grab("is_trending", "NZ"),
-      grab("is_waitlist", "NZ"),
+    await Promise.all([
+      grab("is_featured", "AU", "auFeatured"),
+      grab("is_trending", "AU", "auTrending"),
+      grab("is_waitlist", "AU", "auWaitlists"),
+      grab("is_featured", "NZ", "nzFeatured"),
+      grab("is_trending", "NZ", "nzTrending"),
+      grab("is_waitlist", "NZ", "nzWaitlists"),
     ]);
-    setSections({ auFeatured, auTrending, auWaitlists, nzFeatured, nzTrending, nzWaitlists });
     setSectionsLoading(false);
   }, []);
 
@@ -183,37 +186,34 @@ export default function EventsPage() {
             </div>
           ) : isFeaturedMode ? (
             <>
-              {sectionsLoading ? (
+              {sectionsLoading && sections.auFeatured.length === 0 && sections.nzFeatured.length === 0 && (
                 <div className="flex items-center justify-center py-16">
                   <div className="w-7 h-7 border-4 border-gray-200 border-t-blue-500 rounded-full animate-spin" />
                 </div>
-              ) : (
+              )}
+              {showAU && (
                 <>
-                  {showAU && (
-                    <>
-                      <EventHeroCarousel events={sections.auFeatured.slice(0, 7)} onSelect={setSelectedEvent} />
-                      <EventHorizontalScroll title="Featured" events={sections.auFeatured} onSelect={setSelectedEvent} />
-                      <EventHorizontalScroll title="Trending now" events={sections.auTrending} onSelect={setSelectedEvent} />
-                      <EventHorizontalScroll title="Waitlists" events={sections.auWaitlists} onSelect={setSelectedEvent} />
-                    </>
-                  )}
+                  <EventHeroCarousel events={sections.auFeatured.slice(0, 7)} onSelect={setSelectedEvent} />
+                  <EventHorizontalScroll title="Featured" events={sections.auFeatured} onSelect={setSelectedEvent} />
+                  <EventHorizontalScroll title="Trending now" events={sections.auTrending} onSelect={setSelectedEvent} />
+                  <EventHorizontalScroll title="Waitlists" events={sections.auWaitlists} onSelect={setSelectedEvent} />
+                </>
+              )}
 
-                  {showNZ && (
-                    <>
-                      {eventCountry === "NZ" && (
-                        <EventHeroCarousel events={sections.nzFeatured.slice(0, 7)} onSelect={setSelectedEvent} />
-                      )}
-                      {eventCountry === "both" && (
-                        <div className="px-4 pt-6 pb-2">
-                          <h2 className="text-lg font-bold text-gray-900">New Zealand</h2>
-                          <p className="text-sm text-gray-500">Events across the ditch</p>
-                        </div>
-                      )}
-                      <EventHorizontalScroll title="NZ Featured" events={sections.nzFeatured} onSelect={setSelectedEvent} />
-                      <EventHorizontalScroll title="NZ Trending now" events={sections.nzTrending} onSelect={setSelectedEvent} />
-                      <EventHorizontalScroll title="NZ Waitlists" events={sections.nzWaitlists} onSelect={setSelectedEvent} />
-                    </>
+              {showNZ && (
+                <>
+                  {eventCountry === "NZ" && (
+                    <EventHeroCarousel events={sections.nzFeatured.slice(0, 7)} onSelect={setSelectedEvent} />
                   )}
+                  {eventCountry === "both" && (
+                    <div className="px-4 pt-6 pb-2">
+                      <h2 className="text-lg font-bold text-gray-900">New Zealand</h2>
+                      <p className="text-sm text-gray-500">Events across the ditch</p>
+                    </div>
+                  )}
+                  <EventHorizontalScroll title="NZ Featured" events={sections.nzFeatured} onSelect={setSelectedEvent} />
+                  <EventHorizontalScroll title="NZ Trending now" events={sections.nzTrending} onSelect={setSelectedEvent} />
+                  <EventHorizontalScroll title="NZ Waitlists" events={sections.nzWaitlists} onSelect={setSelectedEvent} />
                 </>
               )}
 

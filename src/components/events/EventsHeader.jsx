@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import TicketekLogo from "../TicketekLogo";
 
 export const CATEGORIES = [
   { label: "Featured", value: "", segment: false },
   { label: "Sports", value: "Sports", segment: true },
   { label: "Concerts", value: "Music", segment: true },
-  { label: "Theatre & Arts", value: "Arts & Theatre", segment: true },
+  { label: "Theatre", value: "Arts & Theatre", segment: true },
   { label: "Family", value: "Family", segment: true },
   { label: "Comedy", value: "Comedy", segment: false },
 ];
-
-const TK_NAVY = "#08141f";
 
 export default function EventsHeader({
   searchQuery,
@@ -22,47 +20,42 @@ export default function EventsHeader({
   onClearRecent,
   onOpenAssistant,
 }) {
-  const [focused, setFocused] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50" style={{ backgroundColor: TK_NAVY, paddingTop: "env(safe-area-inset-top)" }}>
+    <header className="sticky top-0 z-50" style={{ backgroundColor: "#051a24", paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex items-center px-4 py-3 gap-3">
         <TicketekLogo size={28} variant="white" className="flex-shrink-0" />
         <div className="flex-1 relative">
-          <div className="flex items-center rounded-full bg-white pl-3 pr-1 py-1">
-            <Search className="w-[18px] h-[18px] flex-shrink-0" style={{ color: "#6b7280" }} />
+          <div
+            className="flex items-center rounded-xl px-3 py-2.5"
+            style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}
+          >
+            <Search className="w-5 h-5 flex-shrink-0" style={{ color: "#ffffff" }} />
             <input
               type="text"
-              placeholder="Look up shows by artist, city, or music style"
+              placeholder="What are you looking for?"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 200)}
-              className="flex-1 bg-transparent border-none outline-none ml-2 py-1.5 text-[13px] font-medium text-gray-900 tk-search-input"
-              style={{ color: "#111827" }}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
+              className="flex-1 bg-transparent border-none text-white text-sm font-medium outline-none ml-2.5 search-input"
+              style={{ color: "white" }}
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 onClick={() => onSearchChange("")}
                 aria-label="Clear search"
-                className="flex-shrink-0 p-1.5 rounded-full cursor-pointer"
-                style={{ background: "#f1f2f4" }}
+                className="flex-shrink-0 ml-1 p-1 rounded-full"
+                style={{ background: "rgba(255,255,255,0.1)" }}
               >
-                <X className="w-3.5 h-3.5" style={{ color: "#374151" }} />
-              </button>
-            ) : (
-              <button
-                onClick={() => setFocused(true)}
-                aria-label="Search"
-                className="flex-shrink-0 rounded-full cursor-pointer"
-                style={{ background: TK_NAVY, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center" }}
-              >
-                <Search className="w-4 h-4" style={{ color: "#ffffff" }} />
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             )}
           </div>
 
-          {focused && !searchQuery && recentSearches.length > 0 && (
+          {/* Recent searches dropdown — appears when search bar is focused and empty */}
+          {searchFocused && !searchQuery && recentSearches.length > 0 && (
             <div
               className="absolute left-0 right-0 top-full mt-1 rounded-xl overflow-hidden z-50"
               style={{ background: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,0.18)", border: "1px solid #e5e7eb" }}
@@ -79,21 +72,28 @@ export default function EventsHeader({
                   onMouseDown={(e) => { e.preventDefault(); onSearchChange(term); }}
                   className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors cursor-pointer border-b border-gray-50 last:border-none"
                 >
-                  <Search className="w-4 h-4 flex-shrink-0" style={{ color: "#9ca3af" }} />
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" className="flex-shrink-0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" strokeLinecap="round"/></svg>
                   <span className="text-sm text-gray-800 flex-1">{term}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="2" className="flex-shrink-0"><path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 </button>
               ))}
             </div>
           )}
         </div>
 
+        {/* Alexis AI Avatar */}
         <div
           onClick={onOpenAssistant}
-          className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center relative cursor-pointer"
-          style={{ background: "conic-gradient(from 180deg, #a855f7, #3b82f6, #eab308, #a855f7)", padding: 2 }}
+          className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center relative cursor-pointer"
+          style={{
+            background: "conic-gradient(from 180deg, #a855f7, #3b82f6, #eab308, #a855f7)",
+            padding: 2,
+            boxShadow: "0 0 10px rgba(168,85,247,0.4)",
+          }}
         >
           <div className="w-full h-full rounded-full flex items-center justify-center overflow-hidden" style={{ background: "#0e0e1a" }}>
-            <svg viewBox="0 0 36 36" width="26" height="26" fill="none">
+            <svg viewBox="0 0 36 36" width="30" height="30" fill="none">
+              <circle cx="18" cy="18" r="13" fill="#1a1a2e" />
               <rect x="9" y="11" width="18" height="15" rx="7" fill="white" />
               <circle cx="13.5" cy="18" r="3" fill="#0e0e1a" />
               <circle cx="22.5" cy="18" r="3" fill="#0e0e1a" />
@@ -105,19 +105,23 @@ export default function EventsHeader({
         </div>
       </div>
 
-      <div className="flex px-2 overflow-x-auto tk-tab-row" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
+      {/* Category tabs — horizontally scrollable */}
+      <div
+        className="flex px-2 overflow-x-auto"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
+      >
         {CATEGORIES.map((tab, idx) => {
           const isActive = activeTab === idx;
           return (
             <button
               key={tab.label}
               onClick={() => onTabChange(idx)}
-              className="tk-tab flex-shrink-0 py-3 px-4 text-[15px] font-semibold bg-transparent border-none cursor-pointer transition-all whitespace-nowrap relative"
-              style={{ color: isActive ? "#ffffff" : "rgba(255,255,255,0.72)" }}
+              className="tk-tabs flex-shrink-0 py-3 px-4 text-base font-semibold bg-transparent border-none cursor-pointer transition-all whitespace-nowrap relative"
+              style={{ color: "#ffffff" }}
             >
               {tab.label}
               {isActive && (
-                <span className="absolute bottom-0 left-3 right-3 h-[3px] rounded-t" style={{ backgroundColor: "#ffffff", display: "block" }} />
+                <span className="absolute bottom-0 left-3 right-3 h-[3px] rounded-t" style={{ backgroundColor: "white", display: "block" }} />
               )}
             </button>
           );
@@ -125,9 +129,9 @@ export default function EventsHeader({
       </div>
 
       <style>{`
-        .tk-search-input::placeholder { color: #6b7280; }
-        .tk-search-input:focus { outline: none; }
-        .tk-tab-row::-webkit-scrollbar { display: none; }
+        .search-input::placeholder { color: rgba(255,255,255,0.52); }
+        .search-input:focus { outline: none; }
+        .tk-tabs::-webkit-scrollbar { display: none; }
       `}</style>
     </header>
   );

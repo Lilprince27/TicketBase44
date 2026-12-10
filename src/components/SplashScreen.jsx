@@ -7,7 +7,7 @@ export default function SplashScreen({ onFinish }) {
     const t = setTimeout(() => {
       setVisible(false);
       onFinish();
-    }, 4000);
+    }, 1400);
     return () => clearTimeout(t);
   }, [onFinish]);
 
@@ -29,14 +29,14 @@ export default function SplashScreen({ onFinish }) {
           WebkitMask: "radial-gradient(farthest-side, transparent 93%, #000 95%)",
           mask: "radial-gradient(farthest-side, transparent 93%, #000 95%)",
           opacity: 0, zIndex: 1,
-          animation: "splashFadeInRing 0.4s ease forwards, splashSpin 1.2s linear infinite",
-          animationDelay: "3s",
+          animation: "splashFadeInRing 0.3s ease forwards, splashSpin 1.2s linear infinite",
+          animationDelay: "0.9s",
         }} />
         {/* Logo */}
         <div style={{
           width: 180, zIndex: 2, display: "flex", justifyContent: "center", alignItems: "center",
-          animation: "splashShrinkLogo 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards",
-          animationDelay: "3s",
+          animation: "splashShrinkLogo 0.35s cubic-bezier(0.25, 1, 0.5, 1) forwards",
+          animationDelay: "0.9s",
         }}>
           <img
             src="https://www.image2url.com/r2/default/images/1779883016835-c32c615e-e571-4378-bb0c-79d92edca331.png"
