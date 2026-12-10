@@ -30,11 +30,23 @@
     },
     "event_date": {
       "type": "string",
-      "title": "Event Date (ISO)"
+      "title": "Event Date (ISO, blank if unannounced)"
+    },
+    "end_date": {
+      "type": "string",
+      "title": "End Date (ISO, for published date ranges)"
+    },
+    "event_time": {
+      "type": "string",
+      "title": "Published Local Time (HH:mm)"
+    },
+    "last_event_date": {
+      "type": "string",
+      "title": "Last Confirmed Tour Date (ISO)"
     },
     "date_label": {
       "type": "string",
-      "title": "Date and Time (display)"
+      "title": "Original Source Date Label"
     },
     "venue_name": {
       "type": "string",
@@ -86,6 +98,61 @@
     "search_text": {
       "type": "string",
       "title": "Search Text"
+    },
+    "source_verified": {
+      "type": "boolean",
+      "title": "Verified Against Ticketek",
+      "default": false
+    },
+    "source_url": {
+      "type": "string",
+      "title": "Official Ticketek Source"
+    },
+    "source_checked_at": {
+      "type": "string",
+      "title": "Source Checked At"
+    },
+    "homepage_order": {
+      "type": "number",
+      "title": "Ticketek Homepage Order"
+    },
+    "sessions": {
+      "type": "array",
+      "title": "Confirmed Dates and Venues",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "event_date": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": "string"
+          },
+          "event_time": {
+            "type": "string"
+          },
+          "venue_name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_date",
+          "venue_name",
+          "city"
+        ]
+      }
     }
   },
   "required": [

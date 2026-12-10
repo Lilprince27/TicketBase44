@@ -1,18 +1,14 @@
 import { base44 } from "@/api/base44Client";
+import { catalogueFilter } from "@/components/events/eventCatalogue";
 
 const PAGE_SIZE = 30;
 
-const isoDate = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
 const keyOf = (event) => `${event.title}|${event.event_date}|${event.venue_name}`;
 
-// The homepage feed is the upcoming listing, in date order: it starts today and
-// runs forward, so every card carries its real date and venue.
+// Only source-checked Ticketek records may enter the public feed.
 export async function fetchFeedPage(cursors = []) {
-  const today = isoDate(new Date());
   const page = await base44.entities.Event.filter(
-    { event_date: { $gte: today } },
+    { ...catalogueFilter(), is_waitlist: false },
     { sort: "event_date", limit: PAGE_SIZE, ...(cursors[0] ? { cursor: cursors[0] } : {}) }
   );
 

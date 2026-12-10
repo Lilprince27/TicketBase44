@@ -6,7 +6,7 @@ import EventHeroCarousel from "../components/events/EventHeroCarousel";
 import EventHorizontalScroll from "../components/events/EventHorizontalScroll";
 import EventListItem from "../components/events/EventListItem";
 import EventsHeader, { CATEGORIES } from "../components/events/EventsHeader";
-import { getLocalOverride } from "../components/events/localEventOverrides";
+import { catalogueFilter, toEventCard as toCard } from "@/components/events/eventCatalogue";
 import StellaChat from "../components/stella/StellaChat";
 import PullToRefresh from "../components/PullToRefresh";
 import { getEventCountry } from "@/lib/countryPreference";
@@ -18,18 +18,6 @@ const SECTION_SIZE = 12;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const toCard = (e) => ({
-  id: e.id,
-  title: e.title,
-  subtitle: e.subtitle || "",
-  image: e.image_url,
-  venue: e.city ? `${e.venue_name}, ${e.city}` : e.venue_name,
-  date: e.date_label || "",
-  rawDate: e.event_date || "",
-  category: e.category || "",
-  description: "",
-  raw: { id: e.id },
-});
 
 export default function EventsPage() {
   const navigate = useNavigate();
@@ -55,7 +43,7 @@ export default function EventsPage() {
     if (replace) setLoading(true);
     else setLoadingMore(true);
 
-    const filter = {};
+    const filter = catalogueFilter();
     if (category.value) filter.category = category.value;
     if (query.trim()) filter.search_text = { $regex: escapeRegex(query.trim().toLowerCase()) };
 
@@ -66,22 +54,7 @@ export default function EventsPage() {
     });
 
     const mapped = (page.items || []).map(toCard);
-    const overrideCards = replace && query.trim()
-      ? (getLocalOverride(query.trim()) || []).map((le) => ({
-          id: le.id,
-          title: le.title,
-          subtitle: le.subtitle || "",
-          date: le.date || "",
-          rawDate: le.date || "",
-          venue: le.venue ? `${le.venue}${le.city ? `, ${le.city}` : ""}` : "",
-          image: le.image,
-          category: "Music",
-          description: "",
-          raw: le,
-        }))
-      : [];
-
-    if (replace) setEvents([...overrideCards, ...mapped]);
+    if (replace) setEvents(mapped);
     else setEvents((prev) => [...prev, ...mapped]);
 
     setCursor(page.next_cursor || null);
@@ -108,7 +81,7 @@ export default function EventsPage() {
     // Each row lands on screen the moment its own query returns, instead of
     // waiting for all six to finish before anything is shown.
     const grab = async (flag, country, key) => {
-      const page = await base44.entities.Event.filter({ [flag]: true, country }, { sort: "event_date", limit: SECTION_SIZE * 4 });
+      const page = await base44.entities.Event.filter({ ...catalogueFilter(), [flag]: true, country }, { sort: "homepage_order", limit: SECTION_SIZE });
       // One card per event, even when the catalogue holds repeat entries.
       const seen = new Set();
       const cards = [];

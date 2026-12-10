@@ -46,6 +46,7 @@ export default function EventHeroCarousel({ events, onSelect }) {
           <div className="absolute bottom-0 left-0 right-0 p-4">
             {e.subtitle && <p className="text-white text-xs font-semibold uppercase tracking-wide opacity-80 mb-0.5">{e.subtitle}</p>}
             <h2 className="text-white font-bold text-lg leading-tight">{e.title}</h2>
+            {e.date && <p className="text-xs text-primary-foreground opacity-80 mt-1">{e.date}</p>}
           </div>
         </div>
       ))}

@@ -29,6 +29,7 @@ export default function EventHorizontalScroll({ title, events, onSelect }) {
               {e.title}
             </p>
             {e.subtitle && <p className="text-[11px] text-gray-500 mt-0.5">{e.subtitle}</p>}
+            {e.date && <p className="text-[11px] text-muted-foreground mt-0.5">{e.date}</p>}
           </div>
         ))}
       </div>
