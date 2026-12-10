@@ -6,6 +6,7 @@ import EventHeroCarousel from "../components/events/EventHeroCarousel";
 import EventHorizontalScroll from "../components/events/EventHorizontalScroll";
 import EventListItem from "../components/events/EventListItem";
 import EventsHeader, { CATEGORIES } from "../components/events/EventsHeader";
+import CategoryFilterBar from "../components/events/CategoryFilterBar";
 import { getLocalOverride } from "../components/events/localEventOverrides";
 import StellaChat from "../components/stella/StellaChat";
 import PullToRefresh from "../components/PullToRefresh";
@@ -211,6 +212,8 @@ export default function EventsPage() {
           onClearRecent={() => { localStorage.removeItem("tk_recent_searches"); setRecentSearches([]); }}
           onOpenAssistant={() => setShowStella(true)}
         />
+
+        <CategoryFilterBar activeTab={activeTab} onTabChange={setActiveTab} />
 
         <div style={{ paddingBottom: "calc(140px + env(safe-area-inset-bottom))" }}>
           {loading ? (
