@@ -14,6 +14,7 @@ import Layout from './components/Layout';
 import InstallPrompt from './components/InstallPrompt';
 import NameSetupModal from './components/onboarding/NameSetupModal';
 import NotificationPermissionModal from './components/onboarding/NotificationPermissionModal';
+import QuickGuide from './components/onboarding/QuickGuide';
 import AdminNotificationBanner from './components/notifications/AdminNotificationBanner';
 import TicketNotificationBanner from './components/notifications/TicketNotificationBanner';
 import { getLocalSessionId, setLocalSessionId, clearLocalSessionId, generateSessionId, claimSingleDeviceSession } from '@/lib/singleDeviceSession';
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
   const [daysRemaining, setDaysRemaining] = useState(null);
   const [showNameSetup, setShowNameSetup] = useState(false);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+  const [showQuickGuide, setShowQuickGuide] = useState(false);
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, isAuthenticated } = useAuth();
 
   useEffect(() => {
@@ -102,6 +104,7 @@ const AuthenticatedApp = () => {
           setApprovalStatus('approved');
           setDeviceVerified(true);
           setCheckingApproval(false);
+          if (localStorage.getItem(`tk_quick_guide_${me.email}`) !== "done") setShowQuickGuide(true);
           return;
         }
         if (profiles.length === 0) {
@@ -131,6 +134,9 @@ const AuthenticatedApp = () => {
               const authCode = `${prefix}:${suffix}`;
               await base44.entities.UserProfile.update(profiles[0].id, { auth_code: authCode }).catch(() => {});
             }
+          } else if (localStorage.getItem(`tk_quick_guide_${me.email}`) !== "done") {
+            // Quick guide runs on login until the user turns it off
+            setShowQuickGuide(true);
           } else {
             // Check if notification prompt has been shown
             const notifAsked = localStorage.getItem("notif_asked");
@@ -355,6 +361,19 @@ const AuthenticatedApp = () => {
     }
     await base44.auth.updateMe({ display_name: `${firstName} ${lastName}` });
     setShowNameSetup(false);
+    if (localStorage.getItem(`tk_quick_guide_${authUser.email}`) !== "done") {
+      setShowQuickGuide(true);
+    } else {
+      const notifAsked = localStorage.getItem("notif_asked");
+      if (!notifAsked) setShowNotifPrompt(true);
+    }
+  };
+
+  const handleGuideFinish = (permanent) => {
+    setShowQuickGuide(false);
+    if (permanent && authUser) {
+      localStorage.setItem(`tk_quick_guide_${authUser.email}`, "done");
+    }
     const notifAsked = localStorage.getItem("notif_asked");
     if (!notifAsked) setShowNotifPrompt(true);
   };
@@ -381,7 +400,8 @@ const AuthenticatedApp = () => {
   return (
     <>
     {showNameSetup && <NameSetupModal onComplete={handleNameSetup} />}
-    {showNotifPrompt && !showNameSetup && <NotificationPermissionModal onAllow={handleNotifAllow} onSkip={handleNotifSkip} />}
+    {showQuickGuide && !showNameSetup && <QuickGuide onFinish={handleGuideFinish} />}
+    {showNotifPrompt && !showNameSetup && !showQuickGuide && <NotificationPermissionModal onAllow={handleNotifAllow} onSkip={handleNotifSkip} />}
     {authUser && <AdminNotificationBanner userEmail={authUser.email} />}
     {authUser && <TicketNotificationBanner userEmail={authUser.email} />}
     <InstallPrompt />
