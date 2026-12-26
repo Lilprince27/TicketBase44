@@ -19,6 +19,8 @@ import AdminTransferPanel from "../components/subscriptions/AdminTransferPanel.j
 import EmailTransferQuotaCard from "../components/subscriptions/EmailTransferQuotaCard.jsx";
 import TicketHistoryLog from "../components/tickets/TicketHistoryLog.jsx";
 import TransferHistoryLog from "../components/tickets/TransferHistoryLog.jsx";
+import UpdateAppButton from "@/components/app/UpdateAppButton";
+import YearWrappedButton from "@/components/wrapped/YearWrappedButton";
 
 export default function SubscriptionPage() {
   const navigate = useNavigate();
@@ -221,6 +223,17 @@ export default function SubscriptionPage() {
           >
             {showMyTickets ? "Hide My Tickets" : "My Tickets"}
           </button>
+        )}
+
+        {/* Update App + year in review */}
+        {user && (
+          <>
+            <UpdateAppButton />
+            <YearWrappedButton
+              userEmail={user.email}
+              displayName={userProfile?.first_name || user.full_name || user.email}
+            />
+          </>
         )}
 
         {showMyTickets && user && (
