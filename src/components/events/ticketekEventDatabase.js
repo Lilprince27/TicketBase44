@@ -7,6 +7,8 @@
  * appear in the local override search results.
  */
 
+import { liveListingSearchEntries } from "./ticketekLiveListings";
+
 const TK_CDN = "https://d35kvm5iuwjt9t.cloudfront.net/dbimages";
 
 const NFL_IMAGE = "https://media.base44.com/images/public/6a29092b3d99cb9d297711be/5ed786cdc_IMG_7301.jpeg";
@@ -238,7 +240,7 @@ export const TICKETEK_DB_EVENTS = [
  * Formats the database events into the same shape as LOCAL_EVENT_OVERRIDES entries.
  */
 export function getFormattedDbEvents() {
-  return TICKETEK_DB_EVENTS.map((m, i) => ({
+  return [...TICKETEK_DB_EVENTS, ...liveListingSearchEntries()].map((m, i) => ({
     id: `local-tkdb-${i + 1}`,
     title: m.title,
     date: m.date,
