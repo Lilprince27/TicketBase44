@@ -10,6 +10,7 @@ import EventNameSearch from "../components/events/EventNameSearch";
 import ExistingEventPicker from "../components/tickets/ExistingEventPicker";
 import { buildPurchaseConfirmationHtml } from "../lib/purchaseConfirmationEmail";
 import { getCustomerId } from "../lib/customerId";
+import { getVenueEntryInfo } from "../lib/venueEntryInfo";
 
 const PRESENTERS = [
   { group: "TEG's Internal Promotion Network", items: ["TEG Dainty", "TEG Live", "TEG Van Egmond", "MJR Presents"] },
@@ -94,6 +95,7 @@ export default function CreateTicketPage() {
   const importFileRef = useRef(null);
   const [showExistingEventPicker, setShowExistingEventPicker] = useState(false);
   const [existingOrderNumber, setExistingOrderNumber] = useState("");
+  const [venueEntryHint, setVenueEntryHint] = useState("");
 
   const urlParams = new URLSearchParams(window.location.search);
 
@@ -150,6 +152,38 @@ export default function CreateTicketPage() {
       }));
     }
   }, [emailPricing.ticket_item_price, emailPricing.refundable_fee, emailPricing.service_fee, seats.length]);
+
+  // Pre-fill the seating & entry section from the selected venue's published
+  // entry details. Anything the user has already typed is kept as-is.
+  const appliedVenueRef = useRef("");
+  useEffect(() => {
+    const venueName = form.venue_name.trim();
+    if (!venueName || venueName === appliedVenueRef.current) return;
+    const info = getVenueEntryInfo(venueName);
+    if (!info) return;
+    appliedVenueRef.current = venueName;
+    setForm(prev => ({
+      ...prev,
+      entry_gate: prev.entry_gate || info.entry_gate,
+      level_stand: prev.level_stand || info.level_stand,
+      door_area: prev.door_area || info.door_area,
+    }));
+    setVenueEntryHint(venueName);
+  }, [form.venue_name]);
+
+  // Each extra seat keeps the same row and counts the seat number up by one
+  // (Section 112 / Row 5 / Seat 6 → 7, 8, 9 …). Everything stays editable.
+  const handleAddSeat = () => {
+    const last = seats[seats.length - 1];
+    const lastNumber = parseInt(String(last?.seat_number ?? "").replace(/[^0-9]/g, ""), 10);
+    setSeats(prev => [
+      ...prev,
+      {
+        row: last?.row || "",
+        seat_number: Number.isNaN(lastNumber) ? "" : String(lastNumber + 1),
+      },
+    ]);
+  };
 
   const handleChange = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
   const handlePricingChange = (field, value) => setEmailPricing(prev => ({ ...prev, [field]: value }));
@@ -461,6 +495,17 @@ export default function CreateTicketPage() {
             className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none text-gray-800 placeholder-gray-400 focus:border-blue-400" />
         </div>
 
+        {venueEntryHint && (
+          <div className="flex items-start gap-2 rounded-lg px-3 py-2.5 mb-4" style={{ background: "#eff6ff" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" className="mt-0.5 flex-shrink-0">
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <p className="text-xs" style={{ color: "#1e40af" }}>
+              Entry gate, level and door prefilled for {venueEntryHint}. Tap any field to change it if your ticket shows different details.
+            </p>
+          </div>
+        )}
+
         {/* Section Bay */}
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-1">Section/Bay</label>
@@ -525,10 +570,11 @@ export default function CreateTicketPage() {
             )}
           </div>
         ))}
-        <button type="button" onClick={() => setSeats([...seats, { row: "", seat_number: "" }])}
-          className="w-full py-3 rounded-lg border-2 border-dashed border-gray-300 text-gray-500 text-sm font-medium mb-4 bg-white cursor-pointer">
+        <button type="button" onClick={handleAddSeat}
+          className="w-full py-3 rounded-lg border-2 border-dashed border-gray-300 text-gray-500 text-sm font-medium bg-white cursor-pointer">
           + Add Another Seat
         </button>
+        <p className="text-xs text-gray-400 mt-1 mb-4">New seats keep the same row and count up from the last seat number — edit any seat if yours are not together.</p>
 
         {/* Section 3: Ticket & Holder Details */}
         <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-4 mt-8">3. Ticket & Holder Details</h3>

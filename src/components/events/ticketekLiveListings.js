@@ -1,4 +1,5 @@
 import LIVE_LISTINGS from "./ticketekLiveListings.json";
+import LIVE_LISTINGS_LATEST from "./ticketekLiveListingsLatest.json";
 
 /**
  * Live Ticketek listings captured from premier.ticketek.com.au and
@@ -6,7 +7,7 @@ import LIVE_LISTINGS from "./ticketekLiveListings.json";
  * venues, cities and Ticketek artwork, plus the multi-city `sessions`
  * so one card can open every stop of a tour.
  */
-export const TICKETEK_LIVE_LISTINGS = LIVE_LISTINGS;
+export const TICKETEK_LIVE_LISTINGS = [...LIVE_LISTINGS, ...LIVE_LISTINGS_LATEST];
 
 const SOURCE_HOST = {
   AU: "https://premier.ticketek.com.au",
